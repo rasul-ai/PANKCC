@@ -1,0 +1,479 @@
+
+#######################################################################
+Please cite the following paper when using nnU-Net:
+Isensee, F., Jaeger, P. F., Kohl, S. A., Petersen, J., & Maier-Hein, K. H. (2021). nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation. Nature methods, 18(2), 203-211.
+#######################################################################
+ 
+2026-12-27 08:00:56.599016: Using torch.compile... 
+
+This is the configuration used by this training:
+Configuration name: 3d_fullres
+ {'data_identifier': 'nnUNetPlans_3d_fullres', 'preprocessor_name': 'DefaultPreprocessor', 'batch_size': 2, 'patch_size': [56, 160, 192], 'median_image_size_in_voxels': [72.0, 208.0, 256.0], 'spacing': [3.0, 1.25, 1.25], 'normalization_schemes': ['ZScoreNormalization'], 'use_mask_for_norm': [False], 'resampling_fn_data': 'resample_data_or_seg_to_shape', 'resampling_fn_seg': 'resample_data_or_seg_to_shape', 'resampling_fn_data_kwargs': {'is_seg': False, 'order': 3, 'order_z': 0, 'force_separate_z': None}, 'resampling_fn_seg_kwargs': {'is_seg': True, 'order': 1, 'order_z': 0, 'force_separate_z': None}, 'resampling_fn_probabilities': 'resample_data_or_seg_to_shape', 'resampling_fn_probabilities_kwargs': {'is_seg': False, 'order': 1, 'order_z': 0, 'force_separate_z': None}, 'architecture': {'network_class_name': 'dynamic_network_architectures.architectures.unet.ResidualEncoderUNet', 'arch_kwargs': {'n_stages': 6, 'features_per_stage': [32, 64, 128, 256, 320, 320], 'conv_op': 'torch.nn.modules.conv.Conv3d', 'kernel_sizes': [[1, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]], 'strides': [[1, 1, 1], [1, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [1, 2, 2]], 'n_blocks_per_stage': [1, 3, 4, 6, 6, 6], 'n_conv_per_stage_decoder': [1, 1, 1, 1, 1], 'conv_bias': True, 'norm_op': 'torch.nn.modules.instancenorm.InstanceNorm3d', 'norm_op_kwargs': {'eps': 1e-05, 'affine': True}, 'dropout_op': None, 'dropout_op_kwargs': None, 'nonlin': 'torch.nn.LeakyReLU', 'nonlin_kwargs': {'inplace': True}}, '_kw_requires_import': ['conv_op', 'norm_op', 'dropout_op', 'nonlin']}, 'batch_dice': False} 
+ 
+These are the global plan.json settings:
+ {'dataset_name': 'Dataset501_PANKCC', 'plans_name': 'nnUNetResEncUNetMPlans', 'original_median_spacing_after_transp': [3.0, 1.25, 1.25], 'original_median_shape_after_transp': [72, 208, 256], 'image_reader_writer': 'SimpleITKIOWithReorient', 'transpose_forward': [0, 1, 2], 'transpose_backward': [0, 1, 2], 'experiment_planner_used': 'nnUNetPlannerResEncM', 'label_manager': 'LabelManager', 'foreground_intensity_properties_per_channel': {'0': {'max': 10613.0, 'mean': 1899.575955479199, 'median': 1694.0, 'min': 0.0, 'percentile_00_5': 485.0, 'percentile_99_5': 5284.0, 'std': 886.6364184246348}}} 
+ 
+2026-12-27 08:00:57.080582: do_dummy_2d_data_aug: True 
+2026-12-27 08:00:57.081057: Using splits from existing split file: /home/admin_noeticx/projects/PANKCC/work/nnUNet_preprocessed/Dataset501_PANKCC/splits_final.json 
+2026-12-27 08:00:57.081131: The split file contains 3 splits. 
+2026-12-27 08:00:57.081146: Desired fold for training: 1 
+2026-12-27 08:00:57.081156: This split has 324 training and 162 validation cases. 
+2026-12-27 08:00:57.518961: Unable to plot network architecture: nnUNet_compile is enabled! 
+2026-12-27 08:00:57.542915:  
+2026-12-27 08:00:57.543199: Epoch 0 
+2026-12-27 08:00:57.543848: Current learning rate: 0.01 
+2026-12-27 08:02:58.439392: patch AUROC train 0.5223 val 0.5090 
+2026-12-27 08:02:58.439473: train_loss 0.036 
+2026-12-27 08:02:58.439503: val_loss 0.0095 
+2026-12-27 08:02:58.439523: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:02:58.439546: Epoch time: 120.9 s 
+2026-12-27 08:02:58.858161: Yayy! New best EMA pseudo Dice: 0.0 
+2026-12-27 08:02:59.613459:  
+2026-12-27 08:02:59.613515: Epoch 1 
+2026-12-27 08:02:59.613558: Current learning rate: 0.00982 
+2026-12-27 08:04:50.673124: patch AUROC train 0.5075 val 0.5717 
+2026-12-27 08:04:50.673220: train_loss 0.0078 
+2026-12-27 08:04:50.673249: val_loss 0.0068 
+2026-12-27 08:04:50.673269: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:04:50.673300: Epoch time: 111.06 s 
+2026-12-27 08:04:51.453522:  
+2026-12-27 08:04:51.453633: Epoch 2 
+2026-12-27 08:04:51.453698: Current learning rate: 0.00964 
+2026-12-27 08:06:42.538951: patch AUROC train 0.5414 val 0.4851 
+2026-12-27 08:06:42.539028: train_loss 0.007 
+2026-12-27 08:06:42.539055: val_loss 0.005 
+2026-12-27 08:06:42.539073: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:06:42.539100: Epoch time: 111.09 s 
+2026-12-27 08:06:43.330627:  
+2026-12-27 08:06:43.330692: Epoch 3 
+2026-12-27 08:06:43.330739: Current learning rate: 0.00946 
+2026-12-27 08:08:34.435971: patch AUROC train 0.5443 val 0.6477 
+2026-12-27 08:08:34.436068: train_loss 0.0046 
+2026-12-27 08:08:34.436095: val_loss 0.0025 
+2026-12-27 08:08:34.436113: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:08:34.436136: Epoch time: 111.11 s 
+2026-12-27 08:08:35.245420:  
+2026-12-27 08:08:35.245484: Epoch 4 
+2026-12-27 08:08:35.245530: Current learning rate: 0.00928 
+2026-12-27 08:10:26.376902: patch AUROC train 0.5715 val 0.5202 
+2026-12-27 08:10:26.376978: train_loss 0.0013 
+2026-12-27 08:10:26.377005: val_loss -0.0023 
+2026-12-27 08:10:26.377025: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:10:26.377050: Epoch time: 111.13 s 
+2026-12-27 08:10:27.174231:  
+2026-12-27 08:10:27.174291: Epoch 5 
+2026-12-27 08:10:27.174331: Current learning rate: 0.0091 
+2026-12-27 08:12:18.330942: patch AUROC train 0.4986 val 0.6108 
+2026-12-27 08:12:18.331040: train_loss -0.0041 
+2026-12-27 08:12:18.331067: val_loss -0.007 
+2026-12-27 08:12:18.331087: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:12:18.331115: Epoch time: 111.16 s 
+2026-12-27 08:12:19.099436:  
+2026-12-27 08:12:19.099499: Epoch 6 
+2026-12-27 08:12:19.099545: Current learning rate: 0.00891 
+2026-12-27 08:14:10.266387: patch AUROC train 0.5276 val 0.4871 
+2026-12-27 08:14:10.266506: train_loss -0.0078 
+2026-12-27 08:14:10.266534: val_loss -0.0154 
+2026-12-27 08:14:10.266554: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:14:10.266577: Epoch time: 111.17 s 
+2026-12-27 08:14:11.084397:  
+2026-12-27 08:14:11.084459: Epoch 7 
+2026-12-27 08:14:11.084499: Current learning rate: 0.00873 
+2026-12-27 08:16:02.266868: patch AUROC train 0.5148 val 0.5800 
+2026-12-27 08:16:02.266953: train_loss -0.029 
+2026-12-27 08:16:02.266980: val_loss -0.0238 
+2026-12-27 08:16:02.267001: Pseudo dice [np.float64(0.0)] 
+2026-12-27 08:16:02.267026: Epoch time: 111.18 s 
+2026-12-27 08:16:03.045532:  
+2026-12-27 08:16:03.045635: Epoch 8 
+2026-12-27 08:16:03.045727: Current learning rate: 0.00855 
+2026-12-27 08:17:54.266900: patch AUROC train 0.4960 val 0.6217 
+2026-12-27 08:17:54.266984: train_loss -0.0403 
+2026-12-27 08:17:54.267009: val_loss -0.0366 
+2026-12-27 08:17:54.267028: Pseudo dice [np.float64(0.1007)] 
+2026-12-27 08:17:54.267051: Epoch time: 111.22 s 
+2026-12-27 08:17:54.669503: Yayy! New best EMA pseudo Dice: 0.0101 
+2026-12-27 08:17:55.454981:  
+2026-12-27 08:17:55.455044: Epoch 9 
+2026-12-27 08:17:55.455086: Current learning rate: 0.00836 
+2026-12-27 08:19:46.668033: patch AUROC train 0.5720 val 0.6974 
+2026-12-27 08:19:46.668131: train_loss -0.0531 
+2026-12-27 08:19:46.668159: val_loss -0.053 
+2026-12-27 08:19:46.668178: Pseudo dice [np.float64(0.1563)] 
+2026-12-27 08:19:46.668203: Epoch time: 111.21 s 
+2026-12-27 08:19:47.071300: Yayy! New best EMA pseudo Dice: 0.0247 
+2026-12-27 08:19:47.845668:  
+2026-12-27 08:19:47.845790: Epoch 10 
+2026-12-27 08:19:47.845882: Current learning rate: 0.00818 
+2026-12-27 08:21:39.048287: patch AUROC train 0.6079 val 0.5308 
+2026-12-27 08:21:39.048501: train_loss -0.0629 
+2026-12-27 08:21:39.048531: val_loss -0.0793 
+2026-12-27 08:21:39.048551: Pseudo dice [np.float64(0.211)] 
+2026-12-27 08:21:39.048576: Epoch time: 111.2 s 
+2026-12-27 08:21:39.446653: Yayy! New best EMA pseudo Dice: 0.0433 
+2026-12-27 08:21:40.229835:  
+2026-12-27 08:21:40.229899: Epoch 11 
+2026-12-27 08:21:40.229953: Current learning rate: 0.008 
+2026-12-27 08:23:31.425229: patch AUROC train 0.5868 val 0.6280 
+2026-12-27 08:23:31.425331: train_loss -0.0844 
+2026-12-27 08:23:31.425359: val_loss -0.0705 
+2026-12-27 08:23:31.425382: Pseudo dice [np.float64(0.1455)] 
+2026-12-27 08:23:31.425406: Epoch time: 111.2 s 
+2026-12-27 08:23:31.826439: Yayy! New best EMA pseudo Dice: 0.0535 
+2026-12-27 08:23:32.599595:  
+2026-12-27 08:23:32.599663: Epoch 12 
+2026-12-27 08:23:32.599714: Current learning rate: 0.00781 
+2026-12-27 08:25:23.786443: patch AUROC train 0.5753 val 0.5191 
+2026-12-27 08:25:23.786546: train_loss -0.0734 
+2026-12-27 08:25:23.786575: val_loss -0.0849 
+2026-12-27 08:25:23.786596: Pseudo dice [np.float64(0.1579)] 
+2026-12-27 08:25:23.786621: Epoch time: 111.19 s 
+2026-12-27 08:25:24.187321: Yayy! New best EMA pseudo Dice: 0.064 
+2026-12-27 08:25:24.959158:  
+2026-12-27 08:25:24.959222: Epoch 13 
+2026-12-27 08:25:24.959271: Current learning rate: 0.00763 
+2026-12-27 08:27:16.152651: patch AUROC train 0.6128 val 0.7360 
+2026-12-27 08:27:16.152742: train_loss -0.1032 
+2026-12-27 08:27:16.152769: val_loss -0.1054 
+2026-12-27 08:27:16.152788: Pseudo dice [np.float64(0.2526)] 
+2026-12-27 08:27:16.152810: Epoch time: 111.19 s 
+2026-12-27 08:27:16.554097: Yayy! New best EMA pseudo Dice: 0.0828 
+2026-12-27 08:27:17.338409:  
+2026-12-27 08:27:17.338520: Epoch 14 
+2026-12-27 08:27:17.338608: Current learning rate: 0.00744 
+2026-12-27 08:29:08.531709: patch AUROC train 0.6409 val 0.7305 
+2026-12-27 08:29:08.531807: train_loss -0.1092 
+2026-12-27 08:29:08.531836: val_loss -0.1034 
+2026-12-27 08:29:08.531854: Pseudo dice [np.float64(0.1744)] 
+2026-12-27 08:29:08.531879: Epoch time: 111.19 s 
+2026-12-27 08:29:08.932273: Yayy! New best EMA pseudo Dice: 0.092 
+2026-12-27 08:29:09.709801:  
+2026-12-27 08:29:09.709863: Epoch 15 
+2026-12-27 08:29:09.709907: Current learning rate: 0.00725 
+2026-12-27 08:31:00.895801: patch AUROC train 0.6095 val 0.5699 
+2026-12-27 08:31:00.895905: train_loss -0.1223 
+2026-12-27 08:31:00.895933: val_loss -0.0888 
+2026-12-27 08:31:00.895951: Pseudo dice [np.float64(0.2212)] 
+2026-12-27 08:31:00.895975: Epoch time: 111.19 s 
+2026-12-27 08:31:01.299695: Yayy! New best EMA pseudo Dice: 0.1049 
+2026-12-27 08:31:02.084855:  
+2026-12-27 08:31:02.084916: Epoch 16 
+2026-12-27 08:31:02.084958: Current learning rate: 0.00707 
+2026-12-27 08:32:53.300962: patch AUROC train 0.5836 val 0.5738 
+2026-12-27 08:32:53.301054: train_loss -0.1237 
+2026-12-27 08:32:53.301084: val_loss -0.121 
+2026-12-27 08:32:53.301106: Pseudo dice [np.float64(0.2338)] 
+2026-12-27 08:32:53.301131: Epoch time: 111.22 s 
+2026-12-27 08:32:53.693869: Yayy! New best EMA pseudo Dice: 0.1178 
+2026-12-27 08:32:54.487620:  
+2026-12-27 08:32:54.487681: Epoch 17 
+2026-12-27 08:32:54.487722: Current learning rate: 0.00688 
+2026-12-27 08:34:45.708893: patch AUROC train 0.6516 val 0.6223 
+2026-12-27 08:34:45.708974: train_loss -0.1143 
+2026-12-27 08:34:45.709002: val_loss -0.084 
+2026-12-27 08:34:45.709020: Pseudo dice [np.float64(0.155)] 
+2026-12-27 08:34:45.709043: Epoch time: 111.22 s 
+2026-12-27 08:34:46.111769: Yayy! New best EMA pseudo Dice: 0.1215 
+2026-12-27 08:34:46.904049:  
+2026-12-27 08:34:46.904542: Epoch 18 
+2026-12-27 08:34:46.904670: Current learning rate: 0.00669 
+2026-12-27 08:36:38.121893: patch AUROC train 0.6189 val 0.5594 
+2026-12-27 08:36:38.121999: train_loss -0.1136 
+2026-12-27 08:36:38.122027: val_loss -0.1298 
+2026-12-27 08:36:38.122046: Pseudo dice [np.float64(0.2227)] 
+2026-12-27 08:36:38.122068: Epoch time: 111.22 s 
+2026-12-27 08:36:38.750533: Yayy! New best EMA pseudo Dice: 0.1316 
+2026-12-27 08:36:39.533443:  
+2026-12-27 08:36:39.533572: Epoch 19 
+2026-12-27 08:36:39.533668: Current learning rate: 0.0065 
+2026-12-27 08:38:30.749314: patch AUROC train 0.6403 val 0.7858 
+2026-12-27 08:38:30.749406: train_loss -0.1268 
+2026-12-27 08:38:30.749432: val_loss -0.1116 
+2026-12-27 08:38:30.749451: Pseudo dice [np.float64(0.311)] 
+2026-12-27 08:38:30.749474: Epoch time: 111.22 s 
+2026-12-27 08:38:31.146816: Yayy! New best EMA pseudo Dice: 0.1496 
+2026-12-27 08:38:31.940298:  
+2026-12-27 08:38:31.940361: Epoch 20 
+2026-12-27 08:38:31.940405: Current learning rate: 0.00631 
+2026-12-27 08:40:23.146738: patch AUROC train 0.6436 val 0.8102 
+2026-12-27 08:40:23.146824: train_loss -0.1419 
+2026-12-27 08:40:23.146851: val_loss -0.1114 
+2026-12-27 08:40:23.146871: Pseudo dice [np.float64(0.3311)] 
+2026-12-27 08:40:23.146894: Epoch time: 111.21 s 
+2026-12-27 08:40:23.547204: Yayy! New best EMA pseudo Dice: 0.1677 
+2026-12-27 08:40:24.343327:  
+2026-12-27 08:40:24.343387: Epoch 21 
+2026-12-27 08:40:24.343429: Current learning rate: 0.00612 
+2026-12-27 08:42:15.564023: patch AUROC train 0.6441 val 0.6538 
+2026-12-27 08:42:15.564119: train_loss -0.1325 
+2026-12-27 08:42:15.564150: val_loss -0.1053 
+2026-12-27 08:42:15.564172: Pseudo dice [np.float64(0.3411)] 
+2026-12-27 08:42:15.564197: Epoch time: 111.22 s 
+2026-12-27 08:42:15.966380: Yayy! New best EMA pseudo Dice: 0.1851 
+2026-12-27 08:42:16.759775:  
+2026-12-27 08:42:16.759838: Epoch 22 
+2026-12-27 08:42:16.759880: Current learning rate: 0.00593 
+2026-12-27 08:44:07.979406: patch AUROC train 0.6900 val 0.5211 
+2026-12-27 08:44:07.979486: train_loss -0.1446 
+2026-12-27 08:44:07.979512: val_loss -0.1863 
+2026-12-27 08:44:07.979531: Pseudo dice [np.float64(0.3223)] 
+2026-12-27 08:44:07.979555: Epoch time: 111.22 s 
+2026-12-27 08:44:08.413269: Yayy! New best EMA pseudo Dice: 0.1988 
+2026-12-27 08:44:09.224336:  
+2026-12-27 08:44:09.224401: Epoch 23 
+2026-12-27 08:44:09.224454: Current learning rate: 0.00574 
+2026-12-27 08:46:00.453500: patch AUROC train 0.6505 val 0.6228 
+2026-12-27 08:46:00.453594: train_loss -0.1555 
+2026-12-27 08:46:00.453621: val_loss -0.1239 
+2026-12-27 08:46:00.453639: Pseudo dice [np.float64(0.3357)] 
+2026-12-27 08:46:00.453663: Epoch time: 111.23 s 
+2026-12-27 08:46:00.859296: Yayy! New best EMA pseudo Dice: 0.2125 
+2026-12-27 08:46:01.622989:  
+2026-12-27 08:46:01.623216: Epoch 24 
+2026-12-27 08:46:01.623320: Current learning rate: 0.00555 
+2026-12-27 08:47:52.817168: patch AUROC train 0.7067 val 0.6616 
+2026-12-27 08:47:52.817316: train_loss -0.1553 
+2026-12-27 08:47:52.817354: val_loss -0.1307 
+2026-12-27 08:47:52.817374: Pseudo dice [np.float64(0.3479)] 
+2026-12-27 08:47:52.817398: Epoch time: 111.2 s 
+2026-12-27 08:47:53.217483: Yayy! New best EMA pseudo Dice: 0.226 
+2026-12-27 08:47:54.000054:  
+2026-12-27 08:47:54.000115: Epoch 25 
+2026-12-27 08:47:54.000156: Current learning rate: 0.00536 
+2026-12-27 08:49:45.175087: patch AUROC train 0.6948 val 0.5715 
+2026-12-27 08:49:45.175192: train_loss -0.1468 
+2026-12-27 08:49:45.175220: val_loss -0.084 
+2026-12-27 08:49:45.175240: Pseudo dice [np.float64(0.223)] 
+2026-12-27 08:49:45.175265: Epoch time: 111.18 s 
+2026-12-27 08:49:45.952590:  
+2026-12-27 08:49:45.952650: Epoch 26 
+2026-12-27 08:49:45.952694: Current learning rate: 0.00517 
+2026-12-27 08:51:37.146983: patch AUROC train 0.6987 val 0.7237 
+2026-12-27 08:51:37.147098: train_loss -0.1636 
+2026-12-27 08:51:37.147126: val_loss -0.1212 
+2026-12-27 08:51:37.147145: Pseudo dice [np.float64(0.3078)] 
+2026-12-27 08:51:37.147167: Epoch time: 111.2 s 
+2026-12-27 08:51:37.540667: Yayy! New best EMA pseudo Dice: 0.2339 
+2026-12-27 08:51:38.318450:  
+2026-12-27 08:51:38.318512: Epoch 27 
+2026-12-27 08:51:38.318555: Current learning rate: 0.00497 
+2026-12-27 08:53:29.503439: patch AUROC train 0.7423 val 0.7790 
+2026-12-27 08:53:29.503508: train_loss -0.1874 
+2026-12-27 08:53:29.503535: val_loss -0.1732 
+2026-12-27 08:53:29.503554: Pseudo dice [np.float64(0.4246)] 
+2026-12-27 08:53:29.503579: Epoch time: 111.19 s 
+2026-12-27 08:53:29.942370: Yayy! New best EMA pseudo Dice: 0.253 
+2026-12-27 08:53:30.759667:  
+2026-12-27 08:53:30.759781: Epoch 28 
+2026-12-27 08:53:30.759844: Current learning rate: 0.00478 
+2026-12-27 08:55:21.961603: patch AUROC train 0.7165 val 0.7085 
+2026-12-27 08:55:21.961720: train_loss -0.1436 
+2026-12-27 08:55:21.961750: val_loss -0.1187 
+2026-12-27 08:55:21.961771: Pseudo dice [np.float64(0.292)] 
+2026-12-27 08:55:21.961798: Epoch time: 111.2 s 
+2026-12-27 08:55:22.372667: Yayy! New best EMA pseudo Dice: 0.2569 
+2026-12-27 08:55:23.161415:  
+2026-12-27 08:55:23.161502: Epoch 29 
+2026-12-27 08:55:23.161568: Current learning rate: 0.00458 
+2026-12-27 08:57:15.838662: patch AUROC train 0.7236 val 0.7675 
+2026-12-27 08:57:15.838765: train_loss -0.1687 
+2026-12-27 08:57:15.838790: val_loss -0.156 
+2026-12-27 08:57:15.838807: Pseudo dice [np.float64(0.332)] 
+2026-12-27 08:57:15.838828: Epoch time: 112.68 s 
+2026-12-27 08:57:16.239302: Yayy! New best EMA pseudo Dice: 0.2644 
+2026-12-27 08:57:17.017102:  
+2026-12-27 08:57:17.017218: Epoch 30 
+2026-12-27 08:57:17.017294: Current learning rate: 0.00438 
+2026-12-27 08:59:08.348453: patch AUROC train 0.6865 val 0.6277 
+2026-12-27 08:59:08.348515: train_loss -0.179 
+2026-12-27 08:59:08.348541: val_loss -0.1625 
+2026-12-27 08:59:08.348560: Pseudo dice [np.float64(0.39)] 
+2026-12-27 08:59:08.348583: Epoch time: 111.33 s 
+2026-12-27 08:59:08.746072: Yayy! New best EMA pseudo Dice: 0.277 
+2026-12-27 08:59:09.520531:  
+2026-12-27 08:59:09.520841: Epoch 31 
+2026-12-27 08:59:09.520900: Current learning rate: 0.00419 
+2026-12-27 09:01:00.723446: patch AUROC train 0.7210 val 0.6778 
+2026-12-27 09:01:00.723535: train_loss -0.1717 
+2026-12-27 09:01:00.723563: val_loss -0.2042 
+2026-12-27 09:01:00.723583: Pseudo dice [np.float64(0.4502)] 
+2026-12-27 09:01:00.723607: Epoch time: 111.2 s 
+2026-12-27 09:01:01.120512: Yayy! New best EMA pseudo Dice: 0.2943 
+2026-12-27 09:01:01.899815:  
+2026-12-27 09:01:01.899877: Epoch 32 
+2026-12-27 09:01:01.899920: Current learning rate: 0.00399 
+2026-12-27 09:02:53.118379: patch AUROC train 0.7365 val 0.6951 
+2026-12-27 09:02:53.118474: train_loss -0.1751 
+2026-12-27 09:02:53.118502: val_loss -0.1486 
+2026-12-27 09:02:53.118521: Pseudo dice [np.float64(0.318)] 
+2026-12-27 09:02:53.118545: Epoch time: 111.22 s 
+2026-12-27 09:02:53.516021: Yayy! New best EMA pseudo Dice: 0.2967 
+2026-12-27 09:02:54.285447:  
+2026-12-27 09:02:54.285826: Epoch 33 
+2026-12-27 09:02:54.285951: Current learning rate: 0.00379 
+2026-12-27 09:04:50.906349: patch AUROC train 0.6998 val 0.6381 
+2026-12-27 09:04:50.906412: train_loss -0.1674 
+2026-12-27 09:04:50.906441: val_loss -0.1758 
+2026-12-27 09:04:50.906461: Pseudo dice [np.float64(0.3725)] 
+2026-12-27 09:04:50.906486: Epoch time: 116.62 s 
+2026-12-27 09:04:51.289251: Yayy! New best EMA pseudo Dice: 0.3042 
+2026-12-27 09:04:52.074757:  
+2026-12-27 09:04:52.074832: Epoch 34 
+2026-12-27 09:04:52.074896: Current learning rate: 0.00359 
+2026-12-27 09:06:43.837350: patch AUROC train 0.7383 val 0.6499 
+2026-12-27 09:06:43.837452: train_loss -0.1849 
+2026-12-27 09:06:43.837513: val_loss -0.1506 
+2026-12-27 09:06:43.837536: Pseudo dice [np.float64(0.3412)] 
+2026-12-27 09:06:43.837562: Epoch time: 111.76 s 
+2026-12-27 09:06:44.242953: Yayy! New best EMA pseudo Dice: 0.3079 
+2026-12-27 09:06:45.040010:  
+2026-12-27 09:06:45.040594: Epoch 35 
+2026-12-27 09:06:45.040646: Current learning rate: 0.00338 
+2026-12-27 09:08:36.288283: patch AUROC train 0.6669 val 0.6422 
+2026-12-27 09:08:36.288386: train_loss -0.1866 
+2026-12-27 09:08:36.288415: val_loss -0.1232 
+2026-12-27 09:08:36.288434: Pseudo dice [np.float64(0.3168)] 
+2026-12-27 09:08:36.288459: Epoch time: 111.25 s 
+2026-12-27 09:08:36.687209: Yayy! New best EMA pseudo Dice: 0.3088 
+2026-12-27 09:08:37.461463:  
+2026-12-27 09:08:37.461525: Epoch 36 
+2026-12-27 09:08:37.461565: Current learning rate: 0.00318 
+2026-12-27 09:10:28.700111: patch AUROC train 0.6961 val 0.6735 
+2026-12-27 09:10:28.700219: train_loss -0.1701 
+2026-12-27 09:10:28.700248: val_loss -0.1553 
+2026-12-27 09:10:28.700268: Pseudo dice [np.float64(0.3582)] 
+2026-12-27 09:10:28.700293: Epoch time: 111.24 s 
+2026-12-27 09:10:29.103040: Yayy! New best EMA pseudo Dice: 0.3138 
+2026-12-27 09:10:29.899369:  
+2026-12-27 09:10:29.899433: Epoch 37 
+2026-12-27 09:10:29.899476: Current learning rate: 0.00297 
+2026-12-27 09:12:21.128183: patch AUROC train 0.7658 val 0.7890 
+2026-12-27 09:12:21.128268: train_loss -0.1995 
+2026-12-27 09:12:21.128298: val_loss -0.1394 
+2026-12-27 09:12:21.128321: Pseudo dice [np.float64(0.3581)] 
+2026-12-27 09:12:21.128348: Epoch time: 111.23 s 
+2026-12-27 09:12:21.530518: Yayy! New best EMA pseudo Dice: 0.3182 
+2026-12-27 09:12:22.309755:  
+2026-12-27 09:12:22.309816: Epoch 38 
+2026-12-27 09:12:22.309860: Current learning rate: 0.00277 
+2026-12-27 09:14:13.534888: patch AUROC train 0.7814 val 0.6424 
+2026-12-27 09:14:13.534978: train_loss -0.1874 
+2026-12-27 09:14:13.535005: val_loss -0.1459 
+2026-12-27 09:14:13.535025: Pseudo dice [np.float64(0.3344)] 
+2026-12-27 09:14:13.535050: Epoch time: 111.23 s 
+2026-12-27 09:14:13.989280: Yayy! New best EMA pseudo Dice: 0.3198 
+2026-12-27 09:14:14.836593:  
+2026-12-27 09:14:14.836658: Epoch 39 
+2026-12-27 09:14:14.836703: Current learning rate: 0.00256 
+2026-12-27 09:16:06.063844: patch AUROC train 0.7886 val 0.8456 
+2026-12-27 09:16:06.063935: train_loss -0.1971 
+2026-12-27 09:16:06.063961: val_loss -0.1903 
+2026-12-27 09:16:06.063979: Pseudo dice [np.float64(0.4653)] 
+2026-12-27 09:16:06.064002: Epoch time: 111.23 s 
+2026-12-27 09:16:06.704493: Yayy! New best EMA pseudo Dice: 0.3344 
+2026-12-27 09:16:07.494622:  
+2026-12-27 09:16:07.495066: Epoch 40 
+2026-12-27 09:16:07.495327: Current learning rate: 0.00235 
+2026-12-27 09:17:58.722043: patch AUROC train 0.7764 val 0.6222 
+2026-12-27 09:17:58.722125: train_loss -0.1817 
+2026-12-27 09:17:58.722152: val_loss -0.2058 
+2026-12-27 09:17:58.722170: Pseudo dice [np.float64(0.387)] 
+2026-12-27 09:17:58.722193: Epoch time: 111.23 s 
+2026-12-27 09:17:59.125648: Yayy! New best EMA pseudo Dice: 0.3396 
+2026-12-27 09:17:59.914050:  
+2026-12-27 09:17:59.914520: Epoch 41 
+2026-12-27 09:17:59.914581: Current learning rate: 0.00214 
+2026-12-27 09:19:51.896980: patch AUROC train 0.7518 val 0.6693 
+2026-12-27 09:19:51.897076: train_loss -0.1875 
+2026-12-27 09:19:51.897107: val_loss -0.2019 
+2026-12-27 09:19:51.897126: Pseudo dice [np.float64(0.4844)] 
+2026-12-27 09:19:51.897149: Epoch time: 111.98 s 
+2026-12-27 09:19:52.300395: Yayy! New best EMA pseudo Dice: 0.3541 
+2026-12-27 09:19:53.080321:  
+2026-12-27 09:19:53.080384: Epoch 42 
+2026-12-27 09:19:53.080432: Current learning rate: 0.00192 
+2026-12-27 09:21:48.008873: patch AUROC train 0.7296 val 0.8198 
+2026-12-27 09:21:48.008962: train_loss -0.1865 
+2026-12-27 09:21:48.008990: val_loss -0.2146 
+2026-12-27 09:21:48.009010: Pseudo dice [np.float64(0.3943)] 
+2026-12-27 09:21:48.009037: Epoch time: 114.93 s 
+2026-12-27 09:21:48.411900: Yayy! New best EMA pseudo Dice: 0.3581 
+2026-12-27 09:21:49.194662:  
+2026-12-27 09:21:49.194811: Epoch 43 
+2026-12-27 09:21:49.194881: Current learning rate: 0.0017 
+2026-12-27 09:23:48.559041: patch AUROC train 0.8093 val 0.7424 
+2026-12-27 09:23:48.559135: train_loss -0.2133 
+2026-12-27 09:23:48.559161: val_loss -0.1704 
+2026-12-27 09:23:48.559180: Pseudo dice [np.float64(0.4536)] 
+2026-12-27 09:23:48.559206: Epoch time: 119.37 s 
+2026-12-27 09:23:48.959836: Yayy! New best EMA pseudo Dice: 0.3677 
+2026-12-27 09:23:49.743822:  
+2026-12-27 09:23:49.744046: Epoch 44 
+2026-12-27 09:23:49.744099: Current learning rate: 0.00148 
+2026-12-27 09:25:43.332889: patch AUROC train 0.8112 val 0.6835 
+2026-12-27 09:25:43.332985: train_loss -0.2126 
+2026-12-27 09:25:43.333013: val_loss -0.1522 
+2026-12-27 09:25:43.333031: Pseudo dice [np.float64(0.3447)] 
+2026-12-27 09:25:43.333055: Epoch time: 113.59 s 
+2026-12-27 09:25:44.114655:  
+2026-12-27 09:25:44.114788: Epoch 45 
+2026-12-27 09:25:44.114848: Current learning rate: 0.00126 
+2026-12-27 09:27:43.594143: patch AUROC train 0.7152 val 0.7075 
+2026-12-27 09:27:43.594239: train_loss -0.2238 
+2026-12-27 09:27:43.594266: val_loss -0.1816 
+2026-12-27 09:27:43.594284: Pseudo dice [np.float64(0.3899)] 
+2026-12-27 09:27:43.594306: Epoch time: 119.48 s 
+2026-12-27 09:27:44.006473: Yayy! New best EMA pseudo Dice: 0.3678 
+2026-12-27 09:27:44.787194:  
+2026-12-27 09:27:44.787256: Epoch 46 
+2026-12-27 09:27:44.787298: Current learning rate: 0.00103 
+2026-12-27 09:29:39.524292: patch AUROC train 0.7504 val 0.7180 
+2026-12-27 09:29:39.524407: train_loss -0.2122 
+2026-12-27 09:29:39.524434: val_loss -0.1682 
+2026-12-27 09:29:39.524454: Pseudo dice [np.float64(0.4316)] 
+2026-12-27 09:29:39.524479: Epoch time: 114.74 s 
+2026-12-27 09:29:39.927231: Yayy! New best EMA pseudo Dice: 0.3742 
+2026-12-27 09:29:40.704379:  
+2026-12-27 09:29:40.704446: Epoch 47 
+2026-12-27 09:29:40.704492: Current learning rate: 0.00079 
+2026-12-27 09:31:31.942273: patch AUROC train 0.7937 val 0.6969 
+2026-12-27 09:31:31.942352: train_loss -0.2144 
+2026-12-27 09:31:31.942379: val_loss -0.1836 
+2026-12-27 09:31:31.942397: Pseudo dice [np.float64(0.3625)] 
+2026-12-27 09:31:31.942421: Epoch time: 111.24 s 
+2026-12-27 09:31:32.737608:  
+2026-12-27 09:31:32.737676: Epoch 48 
+2026-12-27 09:31:32.737723: Current learning rate: 0.00055 
+2026-12-27 09:33:23.937079: patch AUROC train 0.8330 val 0.7806 
+2026-12-27 09:33:23.937222: train_loss -0.2125 
+2026-12-27 09:33:23.937251: val_loss -0.2001 
+2026-12-27 09:33:23.937270: Pseudo dice [np.float64(0.4955)] 
+2026-12-27 09:33:23.937294: Epoch time: 111.2 s 
+2026-12-27 09:33:24.356372: Yayy! New best EMA pseudo Dice: 0.3853 
+2026-12-27 09:33:25.129516:  
+2026-12-27 09:33:25.129960: Epoch 49 
+2026-12-27 09:33:25.130029: Current learning rate: 0.0003 
+2026-12-27 09:35:16.344928: Using splits from existing split file: /home/admin_noeticx/projects/PANKCC/work/nnUNet_preprocessed/Dataset501_PANKCC/splits_final.json 
+2026-12-27 09:35:16.345059: The split file contains 3 splits. 
+2026-12-27 09:35:16.345079: Desired fold for training: 1 
+2026-12-27 09:35:16.345096: This split has 324 training and 162 validation cases. 
+2026-12-27 09:37:07.363778: Exam-level validation: {'val_case_localized_auroc': 0.4593, 'val_case_dice': 0.3497, 'val_case_aggregated': 0.4045, 'val_case_auroc': 0.6681, 'val_case_localization_rate': 0.5571} 
+2026-12-27 09:37:07.370040: patch AUROC train 0.7697 val 0.7940 
+2026-12-27 09:37:07.370132: train_loss -0.2366 
+2026-12-27 09:37:07.370159: val_loss -0.196 
+2026-12-27 09:37:07.370178: Pseudo dice [np.float64(0.5107)] 
+2026-12-27 09:37:07.370203: Epoch time: 222.24 s 
+2026-12-27 09:37:07.370221: Yayy! New best EMA pseudo Dice: 0.3978 
+2026-12-27 09:37:08.658826: Training done. 
+2026-12-27 09:37:08.663123: Using splits from existing split file: /home/admin_noeticx/projects/PANKCC/work/nnUNet_preprocessed/Dataset501_PANKCC/splits_final.json 
+2026-12-27 09:37:08.663240: The split file contains 3 splits. 
+2026-12-27 09:37:08.663259: Desired fold for training: 1 
+2026-12-27 09:37:08.663273: This split has 324 training and 162 validation cases. 
+2026-12-27 09:39:18.057365: out-of-fold prediction 25/162 
+2026-12-27 09:41:32.666114: out-of-fold prediction 50/162 
+2026-12-27 09:43:46.894651: out-of-fold prediction 75/162 
+2026-12-27 09:45:56.706169: out-of-fold prediction 100/162 
+2026-12-27 09:48:09.245390: out-of-fold prediction 125/162 
+2026-12-27 09:50:23.304480: out-of-fold prediction 150/162 
+2026-12-27 09:51:27.320776: out-of-fold prediction 162/162 
+2026-12-27 09:51:27.320893: Probability maps written to /home/admin_noeticx/projects/PANKCC/work/nnUNet_results/Dataset501_PANKCC/PANKCCTrainer_50epochs__nnUNetResEncUNetMPlans__3d_fullres/fold_1/oof_final. Score them with: pankcc evaluate 
