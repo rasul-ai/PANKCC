@@ -6,8 +6,8 @@ dataset/
 *.npy
 
 # Generated EDA outputs (derived from patient exams, reproducible from eda/*.py)
-eda/out/
-eda/PANKCC_data_report.docx
+# eda/out/
+# eda/PANKCC_data_report.docx
 
 # Python
 .venv/
