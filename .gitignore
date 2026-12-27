@@ -1,0 +1,19 @@
+# Challenge data: redistribution is forbidden by the PANKCC rules
+dataset/
+*.nii
+*.nii.gz
+*.npz
+*.npy
+
+# Generated EDA outputs (derived from patient exams, reproducible from eda/*.py)
+eda/out/
+eda/PANKCC_data_report.docx
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Editor / OS
+.~lock.*
+.DS_Store
