@@ -17,3 +17,10 @@ __pycache__/
 # Editor / OS
 .~lock.*
 .DS_Store
+
+# Pipeline outputs derived from patient images
+*.npz.gz
+*.safetensors
+*.pth
+*.egg-info/
+.pytest_cache/
