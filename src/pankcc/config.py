@@ -61,6 +61,11 @@ def model_folder(trainer: str, plans: str) -> Path:
     return Path(os.environ["nnUNet_results"]) / DATASET_NAME / f"{trainer}__{plans}__{CONFIGURATION}"
 
 
+def pretrained_file(name: str) -> Path:
+    """Public weights after `pankcc weights <name>`."""
+    return work_root() / "pretrained" / f"{name}.safetensors"
+
+
 @lru_cache
 def starter_kit(module: str) -> ModuleType:
     """Import a script of the official starter kit, so that scores use the organizers' own definitions."""

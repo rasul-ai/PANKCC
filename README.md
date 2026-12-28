@@ -90,6 +90,23 @@ Each fold keeps two checkpoints, which are overwritten: `checkpoint_latest` (las
 | `PANKCCTrainerDA5_250epochs` | 250 epochs, heavy augmentation |
 | `PANKCCTrainerSmoke` | 4 short epochs to test the installation |
 
+### Fine-tune public weights (E5)
+
+```bash
+pankcc weights multitalent                                   # once: download, verify, convert (0.8 GB download, 0.4 GB kept)
+pankcc train --trainer PANKCCTrainerMultiTalent_250epochs
+pankcc evaluate --name multitalent_250 --trainer PANKCCTrainerMultiTalent_250epochs
+pankcc compare --reference resencm_250
+```
+
+| Trainer | Starts from |
+|---|---|
+| `PANKCCTrainerMultiTalent_250epochs` | `pankcc weights multitalent`: MultiTalentV2, supervised on CT, MRI and PET |
+| `PANKCCTrainerOpenMind_250epochs` | `pankcc weights openmind`: OpenMind MAE, self-supervised on head MRI |
+| `PANKCCTrainerLowLR_250epochs` | Random weights. Control: shows how much comes from the learning rate alone |
+
+All three use a learning rate of 1e-3 instead of 1e-2; network, patch, batch and augmentation are those of the baseline, so memory and time are the same. The public networks have the same layers as ours. Three convolutions and one more in the decoder span 3 slices there and 1 here, and are summed over the slices; two upsampling layers are averaged. Both sources are CC BY 4.0: cite them. The weights are stored in `work/pretrained/`; each machine needs its own copy.
+
 ## What is logged
 
 `training_log.csv` in each fold folder gets one row per epoch. `pankcc evaluate` copies it to `experiments/<name>/`.
@@ -113,6 +130,23 @@ pankcc compare --reference resencm_250
 ```
 
 ranks all evaluated models by the challenge rule (mean of the two ranks) and gives the difference to the reference with a 95% paired bootstrap interval. An interval that contains 0 means the data cannot tell the two models apart.
+
+### Shortcut test (E1)
+
+```bash
+pankcc shortcut --name resencm_250 --trainer PANKCCTrainer_250epochs
+```
+
+Checks whether the model reacts to the tumour or to something else, such as the hospital. It hides every tumour behind tissue from the same exam, puts holes of the same kind in the negative exams, and predicts all exams again with the fold that did not train on them. Needs finished folds, `imagesTr/` and `labelsTr/`. Run it when no training is using the GPU. If it stops, the same command continues.
+
+Results go to `experiments/<name>/shortcut.json` and `shortcut_cases.csv`:
+
+| Entry | How to read it |
+|---|---|
+| `auroc_tumour_hidden` | Near 0.5: the classes cannot be told apart without the tumour, as it should be. Interval above 0.5: the model uses something else, either the hospital or real signs around the tumour such as a widened duct |
+| `auroc_change` | How much of the AUROC depends on seeing the tumour |
+| `within_similar_neg_pct` | AUROC among exams with a similar share of below-zero voxels, for several numbers of groups |
+| `median_probability` | `control` has the hole beside the tumour. It should stay close to `original`; otherwise the filling itself disturbs the model |
 
 ### Add any other model
 

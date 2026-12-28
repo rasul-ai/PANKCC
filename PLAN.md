@@ -39,11 +39,11 @@ Times are for this machine (RTX 5060 Ti, 16 GB), estimated from a benchmark at t
 | # | Experiment | Why | 3-fold time | Status |
 |---|---|---|---|---|
 | E0 | **ResEnc-M baseline**, 250 epochs | Reference | 1 day | Ready |
-| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | To write |
+| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | Ready: `pankcc shortcut` |
 | E2 | Heavy augmentation (DA5) | Weakens hospital cues | 1 day | Ready |
 | E3 | Random non-linear intensity augmentation (GIN) | +9 Dice points on unseen domains in one study | 1 day | To write |
 | E4 | **Pancreas as a second label**, from a public model such as MRSegmentator | AUROC 0.87 → 0.91 in one CT study | 1 day | To write |
-| E5 | **Fine-tune from public weights** (MultiTalentV2, then PanDx or OpenMind), learning rate 1e-3 | Largest gain in PANTHER | 1 to 2 days each | To write |
+| E5 | **Fine-tune from public weights** (MultiTalentV2, then PanDx or OpenMind), learning rate 1e-3 | Largest gain in PANTHER | 1 to 2 days each | Ready for MultiTalentV2 and OpenMind; PanDx to write |
 | E6 | Cross-entropy only | Used by the PANORAMA winner; may cost Dice | 1 day | Ready |
 | E7 | Large patch (80 × 160 × 256) | Sees almost the whole image at once | 2 days | Plan command below |
 | E8 | Finer slices (1.25 to 1.5 mm) | +7 Dice points in PANTHER, together with a larger patch | About 2 days | To test |
@@ -55,7 +55,7 @@ Order: E0 and E1 first. Then E5 and E4, which have the best evidence. Then E2 or
 Notes:
 
 - **E4: use the same source of pancreas masks for all exams.** Expert masks exist only for PANTHER, where every exam is positive. Mixing sources would create a new shortcut. Look at 20 masks before training.
-- **E5: the published checkpoints use a larger network and patch** than fits here unchanged. Check memory first, with a reduced patch.
+- **E5: the published ResEnc-L checkpoints fit our network almost unchanged** (checked 28 December): same layers and channels, only 6 kernels differ in slice depth. No larger network or patch is needed, so E5 differs from E0 only in the starting weights and the learning rate. If E5 wins, `PANKCCTrainerLowLR_250epochs` tells which of the two helped.
 - E7: `nnUNetv2_plan_experiment -d 501 -pl nnUNetPlannerResEncL -gpu_memory_target 15 -overwrite_plans_name nnUNetResEncUNetPlans_15G` (with the nnU-Net variables set), then `pankcc train --plans nnUNetResEncUNetPlans_15G`.
 
 After E0, also compare the cheap options that need no training, using `pankcc evaluate`: exam score (`--score peak`, `top_ml`, `mean`), threshold, and one or all components. Choose once, on all three folds together, then keep it fixed.

@@ -1,4 +1,4 @@
-"""Command line: pankcc splits | convert | preprocess | train | status | evaluate | compare | predict | ensemble | submit"""
+"""Command line: pankcc splits | convert | preprocess | train | status | evaluate | compare | shortcut | weights | predict | ensemble | submit"""
 import argparse
 import json
 import os
@@ -104,6 +104,22 @@ def cmd_compare(a) -> None:
     print(table.to_string(index=False))
 
 
+def cmd_shortcut(a) -> None:
+    from .shortcut import collect, predict, report
+    model, splits, labels = c.model_folder(a.trainer, a.plans), json.loads(Path(a.splits).read_text()), c.raw_dataset() / "labelsTr"
+    unfinished = [f for f in a.folds if not (model / f"fold_{f}" / "oof_final" / "complete").is_file()]
+    if unfinished:
+        raise SystemExit(f"folds {unfinished} of {model.name} are not finished")
+    predict(model, splits, a.folds, c.raw_dataset() / "imagesTr", labels, a.margin_mm)
+    d = collect(model, splits, a.folds, labels, a.margin_mm, _params(a))
+    print(json.dumps(report(a.name, d, c.EXPERIMENTS / a.name, a.margin_mm, _params(a)), indent=2))
+
+
+def cmd_weights(a) -> None:
+    from .weights import prepare
+    prepare(a.source, c.preprocessed_dataset() / f"{c.DEFAULT_PLANS}.json", Path(a.file) if a.file else None)
+
+
 def cmd_predict(a) -> None:
     from .predict import predict_folder
     predict_folder(Path(a.images), c.model_folder(a.trainer, a.plans), a.folds, Path(a.output))
@@ -159,6 +175,12 @@ def parser() -> argparse.ArgumentParser:
     s = add("compare", cmd_compare, "rank evaluated models with paired bootstrap intervals")
     s.add_argument("names", nargs="*", help="experiments (default: all)")
     s.add_argument("--reference", help="model the others are compared with (default: the first)")
+    s = add("shortcut", cmd_shortcut, "E1: hide the tumours and check that the classes can no longer be told apart", "splits", "model", "folds", "post")
+    s.add_argument("--name", required=True, help="experiment name, results go to experiments/<name>/shortcut.json")
+    s.add_argument("--margin-mm", type=float, default=5.0, help="also hide this much around the tumour")
+    s = add("weights", cmd_weights, "E5: download public pretrained weights and convert them to our network")
+    s.add_argument("source", choices=["multitalent", "openmind"])
+    s.add_argument("--file", help="original checkpoint, if it is already on this machine")
     s = add("predict", cmd_predict, "predict new exams with the fold ensemble", "model", "folds")
     s.add_argument("--images", required=True)
     s.add_argument("--output", required=True)
