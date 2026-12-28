@@ -1,5 +1,5 @@
 """Analysis of the 50-epoch ResEnc-M baseline, from the CSV files in the repository only.
-Prints every number used in docs/ANALYSIS_resencm_50_2026-12-27.md and writes docs/figures/resencm_50_*.png.
+Prints every number used in docs/ANALYSIS_resencm_50_2026-12-27.md and writes docs/figures_2026_12_26/resencm_50_*.png.
 Usage: python eda/09_analysis_resencm_50.py   (under a minute)
 Image properties are used here for diagnosis only, never as model inputs."""
 import importlib.util
@@ -15,7 +15,7 @@ from scipy import stats as st
 from scipy.optimize import minimize
 
 R = Path(__file__).resolve().parents[1]
-X, FIG = R / "experiments/resencm_50", R / "docs/figures"
+X, FIG = R / "experiments/resencm_50", R / "docs/figures_2026_12_26"
 FIG.mkdir(parents=True, exist_ok=True)
 N_BOOT, N_PERM = 4000, 20000
 rng = np.random.default_rng(20261227)

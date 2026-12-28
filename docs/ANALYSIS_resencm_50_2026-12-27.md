@@ -44,7 +44,7 @@ Each fold's model has its own highest probability (0.9955, 0.9943, 0.9937). Pool
 
 Validation loss is not rising, and the gap to training is 0.05 to 0.09 Dice. Fold 0 looks nearly flat, but the learning rate was almost zero by then, so this does not show that it had converged.
 
-![Training curves](figures/resencm_50_training.png)
+![Training curves](figures_2026_12_26/resencm_50_training.png)
 
 ## 4. Cancers
 
@@ -61,7 +61,7 @@ Validation loss is not rising, and the gap to training is 0.05 to 0.09 Dice. Fol
 - **Outline size.** Among located tumours, small ones are drawn too large (median 1.6 times the true volume), medium ones about right (1.0) and those over 33.5 mL too small (0.5). No predicted mask exceeds 49 mL, while six tumours exceed 100 mL.
 - **Other properties.** Position, visibility (`sep_auc`), shape and noise show no clear effect after accounting for volume and the number of tests. Two groups are too small to test: 2 of the 6 tumours in several parts were missed, and so was the only one touching the border.
 
-![Errors on cancers](figures/resencm_50_errors.png)
+![Errors on cancers](figures_2026_12_26/resencm_50_errors.png)
 
 ## 5. Healthy exams
 
