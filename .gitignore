@@ -24,3 +24,7 @@ __pycache__/
 *.pth
 *.egg-info/
 .pytest_cache/
+
+# Patient images in nnU-Net format
+work/nnUNet_raw/
+work/nnUNet_preprocessed/
