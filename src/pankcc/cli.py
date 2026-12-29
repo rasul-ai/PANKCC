@@ -106,12 +106,13 @@ def cmd_compare(a) -> None:
 
 def cmd_shortcut(a) -> None:
     from .shortcut import collect, predict, report
-    model, splits, labels = c.model_folder(a.trainer, a.plans), json.loads(Path(a.splits).read_text()), c.raw_dataset() / "labelsTr"
+    model, splits = c.model_folder(a.trainer, a.plans), json.loads(Path(a.splits).read_text())
+    images, labels = c.raw_dataset() / "imagesTr", c.raw_dataset() / "labelsTr"
     unfinished = [f for f in a.folds if not (model / f"fold_{f}" / "oof_final" / "complete").is_file()]
     if unfinished:
         raise SystemExit(f"folds {unfinished} of {model.name} are not finished")
-    predict(model, splits, a.folds, c.raw_dataset() / "imagesTr", labels, a.margin_mm)
-    d = collect(model, splits, a.folds, labels, a.margin_mm, _params(a))
+    predict(model, splits, a.folds, images, labels, a.margin_mm)
+    d = collect(model, splits, a.folds, images, labels, a.margin_mm, _params(a))
     print(json.dumps(report(a.name, d, c.EXPERIMENTS / a.name, a.margin_mm, _params(a)), indent=2))
 
 
@@ -175,7 +176,7 @@ def parser() -> argparse.ArgumentParser:
     s = add("compare", cmd_compare, "rank evaluated models with paired bootstrap intervals")
     s.add_argument("names", nargs="*", help="experiments (default: all)")
     s.add_argument("--reference", help="model the others are compared with (default: the first)")
-    s = add("shortcut", cmd_shortcut, "E1: hide the tumours and check that the classes can no longer be told apart", "splits", "model", "folds", "post")
+    s = add("shortcut", cmd_shortcut, "E1: check whether the model reacts to something besides the tumour", "splits", "model", "folds", "post")
     s.add_argument("--name", required=True, help="experiment name, results go to experiments/<name>/shortcut.json")
     s.add_argument("--margin-mm", type=float, default=5.0, help="also hide this much around the tumour")
     s = add("weights", cmd_weights, "E5: download public pretrained weights and convert them to our network")

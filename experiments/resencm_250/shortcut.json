@@ -1,0 +1,209 @@
+{
+  "name": "resencm_250",
+  "folds": [
+    0,
+    1
+  ],
+  "margin_mm": 5.0,
+  "postprocessing": {
+    "threshold": 0.5,
+    "alpha": 0.4,
+    "min_peak": 0.05,
+    "single": true,
+    "score": "peak"
+  },
+  "exams": 324,
+  "positive": 140,
+  "auroc_original": {
+    "value": 0.8435,
+    "low": 0.7962,
+    "high": 0.8854
+  },
+  "auroc_outside_tumour": {
+    "value": 0.3488,
+    "low": 0.2908,
+    "high": 0.411
+  },
+  "auroc_tumour_hidden": {
+    "value": 0.689,
+    "low": 0.6302,
+    "high": 0.7433
+  },
+  "auroc_change": {
+    "value": -0.1545,
+    "low": -0.2015,
+    "high": -0.1087
+  },
+  "within_similar_neg_pct": {
+    "3": {
+      "original": {
+        "value": 0.8371,
+        "low": 0.7716,
+        "high": 0.897
+      },
+      "outside_tumour": {
+        "value": 0.2674,
+        "low": 0.1901,
+        "high": 0.3521
+      },
+      "tumour_hidden": {
+        "value": 0.6223,
+        "low": 0.524,
+        "high": 0.7196
+      }
+    },
+    "4": {
+      "original": {
+        "value": 0.8299,
+        "low": 0.7629,
+        "high": 0.8912
+      },
+      "outside_tumour": {
+        "value": 0.2578,
+        "low": 0.1804,
+        "high": 0.3444
+      },
+      "tumour_hidden": {
+        "value": 0.6374,
+        "low": 0.5395,
+        "high": 0.7312
+      }
+    },
+    "5": {
+      "original": {
+        "value": 0.8155,
+        "low": 0.7331,
+        "high": 0.8881
+      },
+      "outside_tumour": {
+        "value": 0.271,
+        "low": 0.1825,
+        "high": 0.3709
+      },
+      "tumour_hidden": {
+        "value": 0.5968,
+        "low": 0.4918,
+        "high": 0.704
+      }
+    },
+    "6": {
+      "original": {
+        "value": 0.8328,
+        "low": 0.763,
+        "high": 0.899
+      },
+      "outside_tumour": {
+        "value": 0.2674,
+        "low": 0.1812,
+        "high": 0.3623
+      },
+      "tumour_hidden": {
+        "value": 0.6295,
+        "low": 0.5219,
+        "high": 0.739
+      }
+    },
+    "8": {
+      "original": {
+        "value": 0.8367,
+        "low": 0.7584,
+        "high": 0.9063
+      },
+      "outside_tumour": {
+        "value": 0.2738,
+        "low": 0.1832,
+        "high": 0.3768
+      },
+      "tumour_hidden": {
+        "value": 0.6142,
+        "low": 0.5019,
+        "high": 0.7249
+      }
+    },
+    "10": {
+      "original": {
+        "value": 0.8202,
+        "low": 0.7307,
+        "high": 0.8996
+      },
+      "outside_tumour": {
+        "value": 0.2751,
+        "low": 0.1762,
+        "high": 0.382
+      },
+      "tumour_hidden": {
+        "value": 0.6069,
+        "low": 0.4995,
+        "high": 0.7215
+      }
+    },
+    "20": {
+      "original": {
+        "value": 0.856,
+        "low": 0.7653,
+        "high": 0.9303
+      },
+      "outside_tumour": {
+        "value": 0.265,
+        "low": 0.1583,
+        "high": 0.3883
+      },
+      "tumour_hidden": {
+        "value": 0.5899,
+        "low": 0.4659,
+        "high": 0.7242
+      }
+    }
+  },
+  "median_probability": {
+    "located": {
+      "exams": 100,
+      "original": 0.9971,
+      "outside": 0.0487,
+      "control": 0.9971,
+      "hidden": 0.9969
+    },
+    "missed": {
+      "exams": 40,
+      "original": 0.9703,
+      "outside": 0.9325,
+      "control": 0.9768,
+      "hidden": 0.9757
+    },
+    "negative": {
+      "exams": 184,
+      "original": 0.8381,
+      "outside": 0.5814,
+      "hidden": 0.9697
+    }
+  },
+  "share_of_holes_at_0.5_or_more": {
+    "negative": {
+      "exams": 184,
+      "before": 0.103,
+      "after": 0.337
+    },
+    "located_tumour": {
+      "exams": 100,
+      "before": 1.0,
+      "after": 0.89
+    },
+    "missed_tumour": {
+      "exams": 40,
+      "before": 0.125,
+      "after": 0.35
+    },
+    "beside_tumour": {
+      "exams": 140,
+      "before": 0.029,
+      "after": 0.114
+    }
+  },
+  "auroc_outside_tumour_missed_only": {
+    "value": 0.587,
+    "low": 0.4925,
+    "high": 0.682
+  },
+  "filling_usable": false,
+  "conclusion": "Without the tumour area, AUROC is 0.349 [0.291, 0.411]. No sign that the model scores all exams of one hospital higher. It could still use the hospital to decide how strongly it marks the pancreas. Exams with a missed tumour only: 0.587 [0.492, 0.682]. Do not use auroc_tumour_hidden: the model takes the filling for a tumour. In negative exams 34% of the holes reach 0.5, against 10% before filling."
+}

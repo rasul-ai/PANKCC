@@ -16,7 +16,8 @@ What to expect: published tumour Dice on comparable MRI is about 50 for a plain 
 
 The final rank is the mean of two ranks: localization-aware AUROC and Dice on positive exams.
 
-- **A missed tumour costs twice**: Dice 0, and its probability is set to 0. Finding every tumour roughly (Dice of at least 0.1) comes first, precise borders second.
+- **A missed tumour costs twice**: Dice 0, and it ranks below every healthy exam, also those submitted as exactly 0 (rule of 28 December). Finding every tumour roughly (Dice of at least 0.1) comes first, precise borders second.
+- **The localization rate is the ceiling of the localization-aware AUROC**: 0.71 for the baseline, even with perfect ranking.
 - **Small tumours decide.** 61 of 211 are under 4.2 mL, and one slice of error costs about a third of their Dice.
 - **The test set comes from one hospital (ICM).** 187 of our 486 training exams come from two others, each with one class only. A model can score well in cross-validation by recognizing the hospital, and then lose that advantage on the test set.
 
@@ -26,7 +27,7 @@ The final rank is the mean of two ranks: localization-aware AUROC and Dice on po
 |---|---|
 | 40 of 140 tumours are missed, and 34 of them give no signal at all | Better features come first (E5, E4). Mask settings cannot fix this |
 | Dice nearly levelled off by epoch 200 | No 1000-epoch run before the finalists |
-| Plain AUROC 0.90 in fold 0 and 0.75 in fold 1, with a late jump in fold 0 | Run the shortcut test (E1) before trusting AUROC |
+| Plain AUROC 0.90 in fold 0 and 0.75 in fold 1, with a late jump in fold 0 | E1 found no clear sign of a shortcut, but could not exclude one. Ask the organizers for the source of each exam |
 | Keeping all regions no longer helps (+0.007 AUROC, −0.007 Dice) | Keep one region |
 
 ## 3. Rules for a fair comparison
@@ -48,7 +49,7 @@ Times are for two folds on the RTX 5060 Ti (16 GB). ResEnc-M is measured: 111 s 
 | # | Experiment | Why | 2-fold time | Status |
 |---|---|---|---|---|
 | E0 | **ResEnc-M baseline**, 250 epochs | Reference | 16 hours | **Done** (folds 0 and 1) |
-| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | **Next**, ready: `pankcc shortcut` |
+| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | **Done, inconclusive** (see note) |
 | E2 | Heavy augmentation (DA5) | Weakens hospital cues | 16 hours | Ready |
 | E3 | Random non-linear intensity augmentation (GIN) | +9 Dice points on unseen domains in one study; bright tumours are missed more often | 16 hours | To write |
 | E4 | **Pancreas as a second label**, from a public model such as MRSegmentator | AUROC 0.87 → 0.91 in one CT study; half of the wrong marks are over 30 mm from the tumour | 16 hours | To write |
@@ -59,10 +60,11 @@ Times are for two folds on the RTX 5060 Ti (16 GB). ResEnc-M is measured: 111 s 
 | E9 | MedNeXt | Second architecture for comparison and ensemble | 2 days or more, not measured | To write |
 | E10 | Swin UNETR or Primus | Only if a transformer row is wanted for the paper | 1.3 days, not measured | Optional |
 
-Order: E1 now, on the finished baseline. Then E5 and E4, which have the best evidence and address the missed tumours. Then E3 or E2, moved ahead of E4 if E1 shows a shortcut. The rest as time allows. Combine only what helped on its own.
+Order: E5 now, then E4, which have the best evidence and address the missed tumours. Then E3 or E2, moved ahead of E4 if the source of the exams reveals a shortcut. The rest as time allows. Combine only what helped on its own.
 
 Notes:
 
+- **E1 on the baseline (folds 0 and 1).** Without the tumour area, cancers do not score higher than healthy exams: AUROC 0.35 [0.29, 0.41], and 0.59 [0.49, 0.68] for exams with a missed tumour, which is borderline. Hiding the tumours gave 0.69, but this number is not usable: the model takes the filling itself for a tumour (marked holes in healthy exams rose from 10% to 34%).
 - **E4: use the same source of pancreas masks for all exams.** Expert masks exist only for PANTHER, where every exam is positive. Mixing sources would create a new shortcut. Look at 20 masks before training.
 - **E5: the published ResEnc-L checkpoints fit our network almost unchanged** (checked 28 December): same layers and channels, only 6 kernels differ in slice depth. No larger network or patch is needed, so E5 differs from E0 only in the starting weights and the learning rate. If E5 wins, `PANKCCTrainerLowLR_250epochs` tells which of the two helped.
 - E7: `nnUNetv2_plan_experiment -d 501 -pl nnUNetPlannerResEncL -gpu_memory_target 15 -overwrite_plans_name nnUNetResEncUNetPlans_15G` (with the nnU-Net variables set), then `pankcc train --plans nnUNetResEncUNetPlans_15G`.
@@ -76,7 +78,8 @@ Notes:
 | Date | Goal |
 |---|---|
 | Done, 29 December | E0 on folds 0 and 1, and its analysis |
-| Now to 7 January | Run E1. Start E5. Send the questions in section 7 |
+| Now to 7 January | E1 done. Run E5. Send the questions in section 7 |
+| By 8 January | Copy the new `metrics.py` and `check_submission.py` of the starter kit into the repository and run the tests |
 | 8 January | Public test set opens. Submit E0 to test the whole chain (`pankcc predict --folds 0 1`) |
 | 8 to 24 January | E4, E3 or E2, E6; second E5 checkpoint |
 | 25 January to 8 February | Custom model, built on what worked; long training of the finalists, with fold 2 |
@@ -89,7 +92,7 @@ E2 to E9 add up to roughly 9 to 11 GPU days with two folds, of the 55 left until
 
 ## 6. Custom model: first ideas to discuss
 
-Decide after E1, E4 and E5, because their errors show what is missing. Candidates, most promising first:
+Decide after E4 and E5, because their errors show what is missing. Candidates, most promising first:
 
 1. **Two stages**: find the pancreas, then segment the tumour in a finer crop.
 2. **Tumour, pancreas and duct predicted together**. A widened duct is an indirect sign of PDAC on CT; it needs duct labels.
@@ -100,7 +103,7 @@ Decide after E1, E4 and E5, because their errors show what is missing. Candidate
 
 1. Which source does each training exam come from? This matters most: we could then report ICM-only results.
 2. May we use the original PANTHER files (pancreas masks, unlabelled scans)? Access on Zenodo is now on request, and external data must be accessible to all teams.
-3. Will `check_submission.py` be updated from 150 to 160 exams? Our tool already handles both.
+3. ~~Will `check_submission.py` be updated from 150 to 160 exams?~~ Answered on 28 December: yes, before 8 January. Our tool already handles both.
 4. Is the tumour in 369878_MRI cut off?
 
 ## 8. Risks

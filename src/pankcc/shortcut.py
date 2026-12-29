@@ -1,15 +1,20 @@
 """E1: does the model look at the tumour, or at something else that differs between the hospitals?
 
-1. Hide the tumour of every positive exam behind tissue copied from the same exam, and predict again.
-2. A filled hole could itself look suspicious. Every negative exam therefore gets a hole too, with the shape and position
-   of a tumour from another exam. Comparing "tumour hidden" with these is fair: both classes have a hole, no tumour is left.
-3. Control: positive exams with the same hole beside the tumour. Their probability should hardly change.
-4. AUROC among exams with a similar share of below-zero voxels (neg_pct), which almost identifies the hospital.
+Main check, no image is changed: take the original prediction, remove every region that touches the tumour, and score what
+is left. In negative exams the same is done at the place of a tumour from another exam. A model that scores all exams of
+one hospital higher would still rank the positive exams higher.
 
-If the classes can still be told apart with the tumours hidden, the model uses something else. That may be the hospital,
-but also a real sign outside the tumour, such as a widened duct."""
+Second check: hide the tumour behind tissue copied from the same exam and predict again. Negative exams get such a hole
+too, and positive exams a control hole beside the tumour. This only counts if the model does not take the filling itself
+for a tumour, so the share of holes that light up is reported and decides whether the check is used.
+
+Both are repeated among exams with a similar share of below-zero voxels (neg_pct), which almost identifies the hospital.
+Neither check can exclude that the hospital changes how strongly the model marks the pancreas."""
 import json
+import os
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
+from functools import partial
 from itertools import islice
 from pathlib import Path
 
@@ -23,6 +28,7 @@ from .probmaps import PostProcessing, load_probability, postprocess, save_probab
 SPACING = (1.25, 1.25, 3.0)
 GROUPS = (3, 4, 5, 6, 8, 10, 20)
 BOOTSTRAPS = 2000
+MAX_FALSE_HOLES = 0.1  # filling may add at most this share of lit holes in negative exams
 
 
 # ------------------------------------------------------------------ hiding a region; arrays are (x, y, z)
@@ -106,19 +112,19 @@ def negative_hole(case: str, tissue: np.ndarray, holes: list, rng: np.random.Gen
 
 
 def exam_variants(case: str, volume: np.ndarray, tumour: np.ndarray, holes: list, margin_mm: float):
-    """Yield (kind, image). Reproducible: the random choices depend on the exam only."""
+    """Yield (kind, image, hole). Reproducible: the random choices depend on the exam only."""
     rng = np.random.default_rng(int(case.split("_")[0]))
     tissue = tissue_mask(volume)
     donors = lambda hole, avoid=None: list(islice(neighbours(hole, tissue, rng, avoid), 12))
     if tumour.any():
         hole = grow(tumour, margin_mm)
         beside = donors(hole)
-        yield "hidden", hide(volume, hole, beside)
+        yield "hidden", hide(volume, hole, beside), hole
         if beside:
-            yield "control", hide(volume, beside[0], donors(beside[0], hole | beside[0]))
+            yield "control", hide(volume, beside[0], donors(beside[0], hole | beside[0])), beside[0]
     else:
         hole = negative_hole(case, tissue, holes, rng)
-        yield "hidden", hide(volume, hole, donors(hole))
+        yield "hidden", hide(volume, hole, donors(hole)), hole
 
 
 def predict(model: Path, splits: list[dict], folds: list[int], images: Path, labels: Path, margin_mm: float) -> None:
@@ -143,7 +149,7 @@ def predict(model: Path, splits: list[dict], folds: list[int], images: Path, lab
             if done.exists():
                 continue
             volume, properties = reader.read_images([str(images / f"{case}_0000.nii.gz")])  # (1, z, y, x)
-            for kind, changed in exam_variants(case, volume[0].transpose(2, 1, 0), tumours[case], holes, margin_mm):
+            for kind, changed, _ in exam_variants(case, volume[0].transpose(2, 1, 0), tumours[case], holes, margin_mm):
                 _, probs = predictor.predict_single_npy_array(changed.transpose(2, 1, 0)[None], properties, None, None, True)
                 save_probability(target / kind / f"{case}.npz", probs[channel].transpose(2, 1, 0))
             done.parent.mkdir(parents=True, exist_ok=True)
@@ -157,33 +163,49 @@ def folder_name(margin_mm: float) -> str:
 
 
 # ------------------------------------------------------------------ scores
-def collect(model: Path, splits: list[dict], folds: list[int], labels: Path, margin_mm: float, params: PostProcessing) -> pd.DataFrame:
-    """One row per exam: the exam probability before and after hiding, and the highest probability in the tumour area."""
-    import nibabel as nib
-    from .config import starter_kit
+def outside(prob: np.ndarray, hole: np.ndarray, params: PostProcessing) -> float:
+    """Exam probability after removing the hole and every region that touches it."""
+    regions, _ = ndi.label(prob >= params.min_peak, np.ones((3, 3, 3)))
+    touching = np.setdiff1d(np.unique(regions[hole]), [0])
+    return postprocess(np.where(hole | np.isin(regions, touching), 0, prob), params)[1]
 
+
+def _collect_exam(case: str, base: Path, images: Path, labels: Path, positive: list[str], margin_mm: float, params: PostProcessing) -> dict:
+    import nibabel as nib
+    metrics = c.starter_kit("metrics")
+    tumour_of = lambda name: np.asanyarray(nib.load(labels / f"{name}.nii.gz").dataobj) > 0
+    volume, tumour = np.asanyarray(nib.load(images / f"{case}_0000.nii.gz").dataobj), tumour_of(case)
+    original = load_probability(base / "oof_final" / f"{case}.npz")
+    mask, score = postprocess(original, params)
+    row = {"case": case, "label": int(tumour.any()), "original": score}
+    if tumour.any():
+        row["located"] = metrics.dice(mask, tumour) >= metrics.LOCALIZATION_DICE
+    holes = [lambda name=name: grow(tumour_of(name), margin_mm) for name in positive]
+    for kind, _, hole in exam_variants(case, volume, tumour, holes, margin_mm):  # the same holes as in predict()
+        prob = load_probability(base / folder_name(margin_mm) / kind / f"{case}.npz")
+        row[kind] = postprocess(prob, params)[1]
+        row[f"{kind}_hole_before"], row[f"{kind}_hole_after"] = float(original[hole].max()), float(prob[hole].max())
+        if kind == "hidden":
+            row["outside"] = outside(original, hole, params)
+    return row
+
+
+def collect(model: Path, splits: list[dict], folds: list[int], images: Path, labels: Path, margin_mm: float, params: PostProcessing) -> pd.DataFrame:
+    """One row per exam: its probability before, after and without the tumour area, and the highest probability in the holes."""
+    import nibabel as nib
     rows = []
-    for fold in folds:
-        base = model / f"fold_{fold}"
-        for case in splits[fold]["val"]:
-            files = {"original": base / "oof_final" / f"{case}.npz", "hidden": base / folder_name(margin_mm) / "hidden" / f"{case}.npz",
-                     "control": base / folder_name(margin_mm) / "control" / f"{case}.npz"}
-            for kind in ("original", "hidden"):
-                if not files[kind].is_file():
-                    raise SystemExit(f"{files[kind]} is missing")
-            tumour = np.asanyarray(nib.load(labels / f"{case}.nii.gz").dataobj) > 0
-            row = {"case": case, "fold": fold, "label": int(tumour.any())}
-            for kind, file in files.items():
-                if not file.is_file():
-                    continue
-                prob = load_probability(file)
-                mask, row[kind] = postprocess(prob, params)
-                if tumour.any():
-                    row[f"{kind}_at_tumour"] = float(prob[tumour].max())
-                    if kind == "original":
-                        row["located"] = starter_kit("metrics").dice(mask, tumour) >= starter_kit("metrics").LOCALIZATION_DICE
-            rows.append(row)
-    return pd.DataFrame(rows)
+    with ProcessPoolExecutor(min(10, os.cpu_count() or 1)) as pool:
+        for fold in folds:
+            base, cases = model / f"fold_{fold}", splits[fold]["val"]
+            missing = [x for x in cases for f in (base / "oof_final", base / folder_name(margin_mm) / "hidden") if not (f / f"{x}.npz").is_file()]
+            if missing:
+                raise SystemExit(f"fold {fold}: predictions are missing for {missing[:5]}")
+            positive = [x for x in cases if np.any(nib.load(labels / f"{x}.nii.gz").dataobj)]
+            job = partial(_collect_exam, base=base, images=images, labels=labels, positive=positive, margin_mm=margin_mm, params=params)
+            rows += [{"fold": fold} | row for row in pool.map(job, cases, chunksize=4)]
+    columns = ["case", "fold", "label", "located", "original", "outside", "hidden", "control",
+               "hidden_hole_before", "hidden_hole_after", "control_hole_before", "control_hole_after"]
+    return pd.DataFrame(rows).reindex(columns=columns)
 
 
 def auroc(positive: np.ndarray, negative: np.ndarray) -> float:
@@ -217,43 +239,58 @@ def analyse(d: pd.DataFrame, neg_pct: pd.Series, seed: int = 0) -> dict:
         low, high = np.nanpercentile([statistic(a, b) for a, b in draws], [2.5, 97.5])
         return {"value": round(float(everyone), 4), "low": round(float(low), 4), "high": round(float(high), 4)}
 
+    def lit(g: pd.DataFrame, kind: str) -> dict:
+        g = g[g[f"{kind}_hole_after"].notna()]
+        share = lambda column: round(float((g[column] >= 0.5).mean()), 3) if len(g) else None
+        return {"exams": len(g), "before": share(f"{kind}_hole_before"), "after": share(f"{kind}_hole_after")}
+
+    rest_p, rest_n = pos.outside.to_numpy(), neg.outside.to_numpy()
     before_p, before_n = pos.original.to_numpy(), neg.original.to_numpy()
     after_p, after_n = pos.hidden.to_numpy(), neg.hidden.to_numpy()
     out = {
         "exams": len(d), "positive": len(pos),
         "auroc_original": with_interval(lambda a, b: auroc(before_p[a], before_n[b])),
+        "auroc_outside_tumour": with_interval(lambda a, b: auroc(rest_p[a], rest_n[b])),
         "auroc_tumour_hidden": with_interval(lambda a, b: auroc(after_p[a], after_n[b])),
         "auroc_change": with_interval(lambda a, b: auroc(after_p[a], after_n[b]) - auroc(before_p[a], before_n[b])),
         "within_similar_neg_pct": {
             str(k): {"original": with_interval(lambda a, b: grouped_auroc(before_p[a], before_n[b], g[is_pos][a], g[~is_pos][b])),
+                     "outside_tumour": with_interval(lambda a, b: grouped_auroc(rest_p[a], rest_n[b], g[is_pos][a], g[~is_pos][b])),
                      "tumour_hidden": with_interval(lambda a, b: grouped_auroc(after_p[a], after_n[b], g[is_pos][a], g[~is_pos][b]))}
             for k, g in group.items()},
     }
     located = pos[pos.located.astype(bool)]
-    medians = lambda g, cols: {k: round(float(g[k].median()), 4) for k in cols if k in g and g[k].notna().any()}
-    out["median_probability"] = {
-        "located": {"exams": len(located)} | medians(located, ["original", "control", "hidden"]),
-        "missed": {"exams": len(pos) - len(located)} | medians(pos.drop(located.index), ["original", "control", "hidden"]),
-        "negative": {"exams": len(neg)} | medians(neg, ["original", "hidden"])}
-    out["median_probability_at_located_tumour"] = medians(located, ["original_at_tumour", "control_at_tumour", "hidden_at_tumour"])
+    missed = pos.drop(located.index)
+    medians = lambda g: {"exams": len(g)} | {k: round(float(g[k].median()), 4) for k in ("original", "outside", "control", "hidden") if g[k].notna().any()}
+    out["median_probability"] = {"located": medians(located), "missed": medians(missed), "negative": medians(neg)}
+    out["share_of_holes_at_0.5_or_more"] = {"negative": lit(neg, "hidden"), "located_tumour": lit(located, "hidden"),
+                                            "missed_tumour": lit(missed, "hidden"), "beside_tumour": lit(pos, "control")}
+    healthy = out["share_of_holes_at_0.5_or_more"]["negative"]
+    if len(missed):  # a model that found the tumour marks little elsewhere, so these exams are the more sensitive group
+        m = missed.outside.to_numpy()
+        low, high = np.percentile([auroc(rng.choice(m, len(m)), rng.choice(rest_n, len(rest_n))) for _ in range(BOOTSTRAPS)], [2.5, 97.5])
+        out["auroc_outside_tumour_missed_only"] = {"value": round(auroc(m, rest_n), 4), "low": round(float(low), 4), "high": round(float(high), 4)}
+    out["filling_usable"] = healthy["after"] - healthy["before"] <= MAX_FALSE_HOLES
     out["conclusion"] = conclude(out)
     return out
 
 
 def conclude(out: dict) -> str:
-    hidden, change = out["auroc_tumour_hidden"], out["auroc_change"]
-    at_tumour = out["median_probability_at_located_tumour"]
-    text = f"With the tumours hidden, AUROC is {hidden['value']:.3f} [{hidden['low']:.3f}, {hidden['high']:.3f}]. "
-    if hidden["low"] > 0.5:
-        text += "The classes can still be told apart, so the model uses something besides the visible tumour: the hospital, or real signs around the tumour. "
-    elif hidden["high"] < 0.5:
-        text += "Positive exams now score lower than negative ones, so the filling or something else differs between the classes. Look at some filled images. "
+    show = lambda x: f"{x['value']:.3f} [{x['low']:.3f}, {x['high']:.3f}]"
+    rest, hidden, holes = out["auroc_outside_tumour"], out["auroc_tumour_hidden"], out["share_of_holes_at_0.5_or_more"]
+    text = f"Without the tumour area, AUROC is {show(rest)}. "
+    if rest["low"] > 0.5:
+        text += "Positive exams score higher even away from the tumour: a warning sign for a shortcut, or real signs elsewhere. "
     else:
-        text += "No clear sign of a shortcut, but a small one is possible within this interval. "
-    text += "The drop is clear." if change["high"] < 0 else "The drop from the original images is not clear."
-    if {"control_at_tumour", "hidden_at_tumour"} <= set(at_tumour) and at_tumour["hidden_at_tumour"] > 0.5 * at_tumour["control_at_tumour"]:
-        text += " Warning: the hidden area itself still gets a high probability, so the filling may not remove the tumour well enough."
-    return text
+        text += "No sign that the model scores all exams of one hospital higher. It could still use the hospital to decide how strongly it marks the pancreas. "
+    if missed := out.get("auroc_outside_tumour_missed_only"):
+        text += f"Exams with a missed tumour only: {show(missed)}{', a warning sign' if missed['low'] > 0.5 else ''}. "
+    if not out["filling_usable"]:
+        return text + (f"Do not use auroc_tumour_hidden: the model takes the filling for a tumour. In negative exams {holes['negative']['after']:.0%} of the "
+                       f"holes reach 0.5, against {holes['negative']['before']:.0%} before filling.")
+    text += f"With the tumours hidden, AUROC is {show(hidden)}. "
+    return text + ("The classes can still be told apart: the hospital, real signs around the tumour, or tumour left at the edges."
+                   if hidden["low"] > 0.5 else "The classes can no longer be clearly told apart.")
 
 
 def report(name: str, d: pd.DataFrame, output: Path, margin_mm: float, params: PostProcessing) -> dict:

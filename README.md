@@ -134,19 +134,25 @@ ranks all evaluated models by the challenge rule (mean of the two ranks) and giv
 ### Shortcut test (E1)
 
 ```bash
-pankcc shortcut --name resencm_250 --trainer PANKCCTrainer_250epochs
+pankcc shortcut --name resencm_250 --trainer PANKCCTrainer_250epochs --folds 0 1
 ```
 
-Checks whether the model reacts to the tumour or to something else, such as the hospital. It hides every tumour behind tissue from the same exam, puts holes of the same kind in the negative exams, and predicts all exams again with the fold that did not train on them. Needs finished folds, `imagesTr/` and `labelsTr/`. Run it when no training is using the GPU. If it stops, the same command continues.
+Checks whether the model reacts to something besides the tumour, such as the hospital. Needs finished folds, `imagesTr/` and `labelsTr/`, and about 40 minutes of GPU time for two folds. If it stops, the same command continues; predictions that exist are used again.
+
+1. **Without the tumour area (main check).** Takes the original predictions, removes every region that touches the tumour, and compares what is left with negative exams treated the same way. No image is changed.
+2. **Tumour hidden.** Fills the tumour with tissue from the same exam and predicts again. Only valid if the model does not take the filling itself for a tumour.
 
 Results go to `experiments/<name>/shortcut.json` and `shortcut_cases.csv`:
 
 | Entry | How to read it |
 |---|---|
-| `auroc_tumour_hidden` | Near 0.5: the classes cannot be told apart without the tumour, as it should be. Interval above 0.5: the model uses something else, either the hospital or real signs around the tumour such as a widened duct |
-| `auroc_change` | How much of the AUROC depends on seeing the tumour |
-| `within_similar_neg_pct` | AUROC among exams with a similar share of below-zero voxels, for several numbers of groups |
-| `median_probability` | `control` has the hole beside the tumour. It should stay close to `original`; otherwise the filling itself disturbs the model |
+| `auroc_outside_tumour` | Interval above 0.5: positive exams score higher even away from the tumour, a warning sign. Low values are normal, because a model that found the tumour marks little elsewhere |
+| `auroc_outside_tumour_missed_only` | The same for exams whose tumour was missed. More sensitive, but fewer exams |
+| `share_of_holes_at_0.5_or_more` | How often the model marks the filled holes, before and after filling |
+| `filling_usable` | `false`: filling adds more than 10 percentage points of marked holes in negative exams. Then ignore `auroc_tumour_hidden` and `auroc_change` |
+| `within_similar_neg_pct` | The same AUROCs among exams with a similar share of below-zero voxels |
+
+Neither check can exclude that the hospital changes how strongly the model marks the pancreas. Only the source of each exam can settle that.
 
 ### Add any other model
 

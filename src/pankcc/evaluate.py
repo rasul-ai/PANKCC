@@ -18,6 +18,16 @@ from .probmaps import PostProcessing, load_probability, postprocess
 BOOTSTRAPS = 5000
 
 
+def localized_scores(label, probability, dice) -> np.ndarray:
+    """
+    Exam scores for the localization-aware AUROC. A positive exam with a Dice below 0.10 ranks below every negative
+    exam, also those submitted as exactly 0 (rule announced by the organizers on 28 December 2026). The starter kit of
+    18 December still gives half credit for such ties. The two only differ when a negative exam scores exactly 0.
+    """
+    label, probability, dice = (np.asarray(x, float) for x in (label, probability, dice))
+    return np.where((label == 1) & ~(dice >= starter_kit("metrics").LOCALIZATION_DICE), -1.0, probability)
+
+
 def _score_case(item: tuple[str, Path], labels: Path, params: PostProcessing) -> dict:
     metrics = starter_kit("metrics")
     case, file = item
@@ -35,11 +45,10 @@ def _score_case(item: tuple[str, Path], labels: Path, params: PostProcessing) ->
 
 
 def summarize(d: pd.DataFrame) -> dict:
-    """Same numbers as `evaluate` of the starter kit (checked in tests), from per-exam rows."""
+    """Same numbers as `evaluate` of the starter kit (checked in tests), with the new rule for missed tumours."""
     metrics = starter_kit("metrics")
     pos = d[d.label == 1]
-    dices = [None if np.isnan(x) else x for x in d.dice]
-    localized = metrics.localized_scores(d.label, d.probability, dices)
+    localized = localized_scores(d.label, d.probability, d.dice)
     loc_auroc = metrics.auroc(d.label, localized)
     out = {"exams": len(d), "positive": len(pos), "localized_auroc": loc_auroc, "dice": pos.dice.mean(),
            "aggregated": metrics.aggregated_score(loc_auroc, pos.dice.mean()),
@@ -93,7 +102,7 @@ def _bootstrap(tables: dict[str, pd.DataFrame], n: int, seed: int = 0) -> dict[s
     out = {}
     for name, d in tables.items():
         dice = d.dice.to_numpy()
-        prob = np.where((d.label == 1) & ~(dice >= starter_kit("metrics").LOCALIZATION_DICE), 0.0, d.probability)
+        prob = localized_scores(d.label, d.probability, dice)
         ranks = rankdata(np.concatenate([prob[p_idx], prob[n_idx]], axis=1), axis=1)[:, : len(pos)]
         auroc = (ranks.sum(1) - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg))
         out[name] = np.stack([auroc, dice[p_idx].mean(1)], axis=1)

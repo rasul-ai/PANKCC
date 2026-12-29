@@ -30,6 +30,7 @@ from nnunetv2.utilities.collate_outputs import collate_outputs
 from nnunetv2.utilities.helpers import dummy_context
 
 from pankcc.config import TUMOUR_LABEL, pretrained_file, starter_kit
+from pankcc.evaluate import localized_scores
 from pankcc.probmaps import postprocess, save_probability
 
 COLUMNS = [
@@ -242,7 +243,7 @@ class _PANKCCMixin:
         positive = [d for d in dices if d is not None]
         if not positive or len(positive) == len(dices):
             return {}
-        localized = metrics.localized_auroc(truths, scores, dices)
+        localized = metrics.auroc(truths, localized_scores(truths, scores, [np.nan if d is None else d for d in dices]))
         result = dict(val_case_localized_auroc=localized, val_case_dice=float(np.mean(positive)),
                       val_case_aggregated=metrics.aggregated_score(localized, float(np.mean(positive))),
                       val_case_auroc=metrics.auroc(truths, scores),

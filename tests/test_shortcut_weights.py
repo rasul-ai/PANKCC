@@ -9,7 +9,8 @@ import pandas as pd
 import pytest
 
 from pankcc import weights
-from pankcc.shortcut import GROUPS, analyse, auroc, exam_variants, grouped_auroc, grow, hide, neighbours, shift
+from pankcc.probmaps import PostProcessing
+from pankcc.shortcut import GROUPS, analyse, auroc, exam_variants, grouped_auroc, grow, hide, neighbours, outside, shift
 from synthetic import make_exam
 
 
@@ -19,10 +20,14 @@ def exam():
     return np.maximum(volume, 0), mask > 0
 
 
+def by_kind(variants) -> dict:
+    return {kind: image for kind, image, _ in variants}
+
+
 def test_hiding_removes_the_tumour_and_nothing_else(exam):
     volume, tumour = exam
     hole = grow(tumour, 5)
-    images = dict(exam_variants("1_MRI", volume, tumour, [], 5))
+    images = by_kind(exam_variants("1_MRI", volume, tumour, [], 5))
     assert set(images) == {"hidden", "control"}
     assert np.array_equal(images["hidden"][~hole], volume[~hole])
     ring = grow(hole, 6) & ~hole
@@ -31,14 +36,14 @@ def test_hiding_removes_the_tumour_and_nothing_else(exam):
     assert 0.5 < images["hidden"][hole].std() / volume[ring].std() < 1.5  # not a smooth patch
     changed = images["control"] != volume
     assert changed.any() and not changed[hole].any()
-    again = dict(exam_variants("1_MRI", volume, tumour, [], 5))
+    again = by_kind(exam_variants("1_MRI", volume, tumour, [], 5))
     assert np.array_equal(images["hidden"], again["hidden"])
 
 
 def test_negative_exam_gets_a_tumour_shaped_hole(exam):
     volume, _ = make_exam(2, False)
     volume, hole = np.maximum(volume, 0), grow(exam[1], 5)
-    images = dict(exam_variants("2_MRI", volume, np.zeros_like(hole), [lambda: hole], 5))
+    images = by_kind(exam_variants("2_MRI", volume, np.zeros_like(hole), [lambda: hole], 5))
     assert set(images) == {"hidden"} and np.array_equal(images["hidden"][~hole], volume[~hole])
     assert (images["hidden"][hole] != volume[hole]).mean() > 0.9
 
@@ -71,21 +76,41 @@ def test_auroc_with_ties_and_groups():
     assert auroc(gp, gn) > 0.85 and grouped_auroc(gp, gn, gp, gn) == 0.5
 
 
+def test_outside_removes_whole_regions():
+    prob = np.zeros((30, 30, 10), np.float32)
+    prob[5:12, 5:12, 3:6], prob[20:24, 20:24, 3:6] = 0.9, 0.6
+    hole = np.zeros(prob.shape, bool)
+    hole[5:8, 5:8, 3:6] = True  # covers only a part of the first region
+    assert outside(prob, hole, PostProcessing()) == pytest.approx(0.6)
+    assert outside(prob, prob > 0, PostProcessing()) == 0
+
+
+@pytest.mark.parametrize("filling_lights_up", [False, True])
 @pytest.mark.parametrize("shortcut", [False, True])
-def test_analysis_recognises_a_shortcut(shortcut, monkeypatch):
+def test_analysis_recognises_a_shortcut(shortcut, filling_lights_up, monkeypatch):
     monkeypatch.setattr("pankcc.shortcut.BOOTSTRAPS", 200)
     rng, label = np.random.default_rng(3), np.repeat([1, 0], 120)
     noise = lambda: rng.uniform(0, 0.5, 240)
-    original = noise() + 0.4 * label
-    hidden = noise() + 0.3 * label * shortcut
-    d = pd.DataFrame({"case": [f"{i}_MRI" for i in range(240)], "fold": 0, "label": label, "original": original, "hidden": hidden,
-                      "control": np.where(label, original, np.nan), "located": np.where(label, True, None),
-                      "original_at_tumour": original, "control_at_tumour": original, "hidden_at_tumour": hidden / 10})
+    rest = noise() + 0.3 * label * shortcut
+    d = pd.DataFrame({"case": [f"{i}_MRI" for i in range(240)], "fold": 0, "label": label, "original": noise() + 0.4 * label, "hidden": rest,
+                      "outside": rest, "control": np.where(label, 0.7, np.nan), "located": np.where(label, True, None),
+                      "hidden_hole_before": label * 0.9, "hidden_hole_after": 0.9 * filling_lights_up,
+                      "control_hole_before": 0.0, "control_hole_after": np.where(label, 0.0, np.nan)})
     result = analyse(d, pd.Series(rng.uniform(size=240), d.case))
-    assert (result["auroc_tumour_hidden"]["low"] > 0.5) is shortcut
-    assert ("something besides the visible tumour" in result["conclusion"]) is shortcut
+    assert (result["auroc_outside_tumour"]["low"] > 0.5) is shortcut
+    assert ("warning sign" in result["conclusion"]) is shortcut
+    assert result["filling_usable"] is not filling_lights_up
+    assert ("Do not use auroc_tumour_hidden" in result["conclusion"]) is filling_lights_up
     assert set(result["within_similar_neg_pct"]) == {str(k) for k in GROUPS}
     json.dumps(result)
+
+
+def test_missed_tumours_rank_below_exact_zeros():
+    from pankcc.evaluate import _bootstrap, summarize
+    d = pd.DataFrame({"label": [1, 1, 0, 0], "probability": [0.9, 0.8, 0.0, 0.0], "dice": [0.5, 0.05, np.nan, np.nan], "nsd": 0.0, "hd95_mm": 0.0,
+                      "reference_ml": [5, 5, np.nan, np.nan], "predicted_ml": 1.0})
+    assert summarize(d)["localized_auroc"] == 0.5  # the old rule gave 0.75
+    assert _bootstrap({"a": d}, 4000)["a"][:, 0].mean() == pytest.approx(0.5, abs=0.02)
 
 
 # ------------------------------------------------------------------ public weights
