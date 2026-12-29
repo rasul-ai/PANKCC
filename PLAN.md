@@ -48,11 +48,11 @@ Times are for two folds on the RTX 5060 Ti (16 GB). ResEnc-M is measured: 111 s 
 | # | Experiment | Why | 2-fold time | Status |
 |---|---|---|---|---|
 | E0 | **ResEnc-M baseline**, 250 epochs | Reference | 16 hours | **Done** (folds 0 and 1) |
-| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | **Next**, to write |
+| E1 | **Shortcut test on E0**: hide the tumour area and check that the probability drops; score within exams that have similar below-zero voxel shares | Tells us whether to believe any AUROC | Under 1 hour | **Next**, ready: `pankcc shortcut` |
 | E2 | Heavy augmentation (DA5) | Weakens hospital cues | 16 hours | Ready |
 | E3 | Random non-linear intensity augmentation (GIN) | +9 Dice points on unseen domains in one study; bright tumours are missed more often | 16 hours | To write |
 | E4 | **Pancreas as a second label**, from a public model such as MRSegmentator | AUROC 0.87 → 0.91 in one CT study; half of the wrong marks are over 30 mm from the tumour | 16 hours | To write |
-| E5 | **Fine-tune from public weights** (MultiTalentV2, then PanDx or OpenMind), learning rate 1e-3 | Largest gain in PANTHER; most missed tumours give no signal | 16 to 32 hours each | **Next training run**, to write |
+| E5 | **Fine-tune from public weights** (MultiTalentV2, then PanDx or OpenMind), learning rate 1e-3 | Largest gain in PANTHER; most missed tumours give no signal | 16 to 32 hours each | **Next training run**. Ready for MultiTalentV2 and OpenMind; PanDx to write |
 | E6 | Cross-entropy only | Used by the PANORAMA winner; may cost Dice | 16 hours | Ready |
 | E7 | Large patch (80 × 160 × 256) | Sees almost the whole image at once | 1.3 days | Plan command below |
 | E8 | Finer slices (1.25 to 1.5 mm) | +7 Dice points in PANTHER, together with a larger patch | About 1.3 days | To test |
@@ -64,7 +64,7 @@ Order: E1 now, on the finished baseline. Then E5 and E4, which have the best evi
 Notes:
 
 - **E4: use the same source of pancreas masks for all exams.** Expert masks exist only for PANTHER, where every exam is positive. Mixing sources would create a new shortcut. Look at 20 masks before training.
-- **E5: the published checkpoints use a larger network and patch** than fits here unchanged. Check memory first, with a reduced patch.
+- **E5: the published ResEnc-L checkpoints fit our network almost unchanged** (checked 28 December): same layers and channels, only 6 kernels differ in slice depth. No larger network or patch is needed, so E5 differs from E0 only in the starting weights and the learning rate. If E5 wins, `PANKCCTrainerLowLR_250epochs` tells which of the two helped.
 - E7: `nnUNetv2_plan_experiment -d 501 -pl nnUNetPlannerResEncL -gpu_memory_target 15 -overwrite_plans_name nnUNetResEncUNetPlans_15G` (with the nnU-Net variables set), then `pankcc train --plans nnUNetResEncUNetPlans_15G`.
 
 **Run each experiment** with `pankcc train --folds 0 1 --trainer ...`, then `pankcc evaluate --name ...` and `pankcc compare resencm_250 <name> --reference resencm_250`.
@@ -76,7 +76,7 @@ Notes:
 | Date | Goal |
 |---|---|
 | Done, 29 December | E0 on folds 0 and 1, and its analysis |
-| Now to 7 January | Write and run E1. Write E5 and start it. Send the questions in section 7 |
+| Now to 7 January | Run E1. Start E5. Send the questions in section 7 |
 | 8 January | Public test set opens. Submit E0 to test the whole chain (`pankcc predict --folds 0 1`) |
 | 8 to 24 January | E4, E3 or E2, E6; second E5 checkpoint |
 | 25 January to 8 February | Custom model, built on what worked; long training of the finalists, with fold 2 |

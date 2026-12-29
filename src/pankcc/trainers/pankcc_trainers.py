@@ -22,13 +22,14 @@ from torch._dynamo import OptimizedModule
 
 from nnunetv2.inference.export_prediction import convert_predicted_logits_to_segmentation_with_correct_shape
 from nnunetv2.inference.predict_from_raw_data import nnUNetPredictor
+from nnunetv2.run.load_pretrained_weights import load_pretrained_weights
 from nnunetv2.training.nnUNetTrainer.nnUNetTrainer import nnUNetTrainer
 from nnunetv2.training.nnUNetTrainer.variants.data_augmentation.nnUNetTrainerDA5 import nnUNetTrainerDA5
 from nnunetv2.training.nnUNetTrainer.variants.loss.nnUNetTrainerCELoss import nnUNetTrainerCELoss
 from nnunetv2.utilities.collate_outputs import collate_outputs
 from nnunetv2.utilities.helpers import dummy_context
 
-from pankcc.config import TUMOUR_LABEL, starter_kit
+from pankcc.config import TUMOUR_LABEL, pretrained_file, starter_kit
 from pankcc.probmaps import postprocess, save_probability
 
 COLUMNS = [
@@ -303,6 +304,51 @@ class PANKCCTrainerCE_250epochs(_PANKCCMixin, nnUNetTrainerCELoss):
 class PANKCCTrainerDA5_250epochs(_PANKCCMixin, nnUNetTrainerDA5):
     """Heavy augmentation, as in the best-Dice PANTHER Task 1 model of MIC-DKFZ."""
     NUM_EPOCHS = 250
+
+
+class _FineTuneMixin:
+    """
+    E5: start from public weights with a ten times lower learning rate. Everything else is as in PANKCCTrainer.
+    The weights belong to the trainer, not to a command line option: every source gets its own results folder, and a
+    run cannot start from random weights by mistake.
+    """
+    PRETRAINED = ""
+
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device("cuda")):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
+
+    def on_train_start(self):
+        if self.current_epoch == 0:  # a resumed run already has its own weights
+            file = pretrained_file(self.PRETRAINED)
+            if not file.is_file():
+                raise FileNotFoundError(f"{file} not found. Run first: pankcc weights {self.PRETRAINED}")
+            if not self.was_initialized:
+                self.initialize()
+            load_pretrained_weights(self.network, str(file))
+            self.print_to_log_file(f"Fine-tuning from {file}, initial learning rate {self.initial_lr}")
+        super().on_train_start()
+
+
+class PANKCCTrainerMultiTalent_250epochs(_FineTuneMixin, PANKCCTrainer):
+    """E5: fine-tune MultiTalentV2 (supervised, CT, MRI and PET)."""
+    PRETRAINED, NUM_EPOCHS = "multitalent", 250
+
+
+class PANKCCTrainerOpenMind_250epochs(_FineTuneMixin, PANKCCTrainer):
+    """E5: fine-tune OpenMind MAE (self-supervised, head MRI)."""
+    PRETRAINED, NUM_EPOCHS = "openmind", 250
+
+
+class PANKCCTrainerLowLR_250epochs(PANKCCTrainer):
+    """E5 control: random start with the fine-tuning learning rate, to tell its effect from that of the weights."""
+    NUM_EPOCHS = 250
+
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device("cuda")):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
 
 
 class PANKCCTrainerSmoke(PANKCCTrainer):
