@@ -28,3 +28,6 @@ __pycache__/
 # Patient images in nnU-Net format
 work/nnUNet_raw/
 work/nnUNet_preprocessed/
+
+# Predictions of the shortcut test (E1); its scores go to experiments/
+work/nnUNet_results/**/shortcut_*/
