@@ -1,0 +1,64 @@
+{
+  "name": "resencm_250",
+  "folds": [
+    0,
+    1
+  ],
+  "postprocessing": {
+    "threshold": 0.5,
+    "alpha": 0.4,
+    "min_peak": 0.05,
+    "single": true,
+    "score": "peak"
+  },
+  "all": {
+    "exams": 324,
+    "positive": 140,
+    "localized_auroc": 0.6669,
+    "dice": 0.4657,
+    "aggregated": 0.5663,
+    "auroc_standard": 0.8435,
+    "sensitivity_at_90_specificity": 0.5571,
+    "localization_rate": 0.7143,
+    "nsd": 0.3531,
+    "hd95_mm": 31.8191,
+    "false_positive_masks": 153,
+    "dice_0-4.2_ml": 0.2774,
+    "dice_4.2-33.5_ml": 0.5363,
+    "dice_33.5-inf_ml": 0.5718
+  },
+  "per_fold": {
+    "0": {
+      "exams": 162,
+      "positive": 70,
+      "localized_auroc": 0.7175,
+      "dice": 0.4784,
+      "aggregated": 0.598,
+      "auroc_standard": 0.9033,
+      "sensitivity_at_90_specificity": 0.7,
+      "localization_rate": 0.7286,
+      "nsd": 0.363,
+      "hd95_mm": 34.5358,
+      "false_positive_masks": 68,
+      "dice_0-4.2_ml": 0.277,
+      "dice_4.2-33.5_ml": 0.5609,
+      "dice_33.5-inf_ml": 0.5468
+    },
+    "1": {
+      "exams": 162,
+      "positive": 70,
+      "localized_auroc": 0.5883,
+      "dice": 0.453,
+      "aggregated": 0.5206,
+      "auroc_standard": 0.7468,
+      "sensitivity_at_90_specificity": 0.3571,
+      "localization_rate": 0.7,
+      "nsd": 0.3432,
+      "hd95_mm": 29.1025,
+      "false_positive_masks": 85,
+      "dice_0-4.2_ml": 0.2778,
+      "dice_4.2-33.5_ml": 0.5124,
+      "dice_33.5-inf_ml": 0.6009
+    }
+  }
+}
